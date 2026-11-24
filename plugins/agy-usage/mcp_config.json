@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "dashboard": {
+      "command": "/bin/bash",
+      "args": ["${PLUGIN_ROOT}/bin/agy-usage-server", "--data-dir=${PLUGIN_DATA}"]
+    }
+  }
+}

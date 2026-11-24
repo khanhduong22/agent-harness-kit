@@ -596,4 +596,24 @@ refute "eval_harness.py blocks release when context tax exceeds ceiling" \
 
 printf 'Passed: Offline Harness Eval Gate\n'
 
+printf '=== Test 16: Antigravity Plugin Installation & Rollback ===\n'
+plugin_home="$test_root/plugin-home"
+/bin/mkdir -p "$plugin_home/.gemini"
+AGENT_HARNESS_HOME="$plugin_home" "$kit_root/scripts/install.sh" --targets gemini >/dev/null
+assert "gemini target installed agy-usage plugin symlink" \
+  test -L "$plugin_home/.gemini/config/plugins/agy-usage"
+assert "agy-usage symlink resolves to kit plugin.json" \
+  test -f "$plugin_home/.gemini/config/plugins/agy-usage/plugin.json"
+
+reinstall_plug_log="$test_root/reinstall-plugin.log"
+AGENT_HARNESS_HOME="$plugin_home" "$kit_root/scripts/install.sh" --targets gemini > "$reinstall_plug_log"
+assert "plugin reinstall reports unchanged" \
+  grep -q 'unchanged: .*plugins/agy-usage' "$reinstall_plug_log"
+
+AGENT_HARNESS_HOME="$plugin_home" "$kit_root/scripts/install.sh" --rollback latest >/dev/null
+assert "rollback removed installed plugin symlink" \
+  test ! -e "$plugin_home/.gemini/config/plugins/agy-usage"
+
+printf 'Passed: Antigravity Plugin Installation & Rollback\n'
+
 printf '\nALL HARNESS BEHAVIORAL TESTS PASSED SUCCESSFULLY!\n'

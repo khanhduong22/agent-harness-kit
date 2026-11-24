@@ -1,0 +1,12 @@
+{
+  "name": "agy-usage",
+  "displayName": "Usage & Quota",
+  "version": "1.0.0",
+  "description": "Track Antigravity token usage, per-project USD/VND cost, 5-hour rolling sprints, and calibrated weekly quota across workspaces and optional external harnesses.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Show my token spend and weekly quota usage across all projects",
+    "Which project burned the most tokens and budget this week?",
+    "Calibrate my weekly quota against my current Antigravity percentage"
+  ]
+}

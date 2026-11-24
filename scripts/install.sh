@@ -257,6 +257,13 @@ skill_destination() {
   esac
 }
 
+plugin_destination() {
+  case "$1" in
+    gemini|antigravity) printf '%s\n' "${kit_home_root}/.gemini/config/plugins" ;;
+    *) return 1 ;;
+  esac
+}
+
 rule_destination() {
   case "$1" in
     codex|agents) printf '%s\n' "${CODEX_HOME:-${kit_home_root}/.codex}/AGENTS.md" ;;
@@ -352,6 +359,7 @@ prune_orphan_skills() {
     case "$target" in
       */skills/*) target_kit_dir="${target%/skills/*}" ;;
       */overlays/*) target_kit_dir="${target%/overlays/*}" ;;
+      */plugins/*) target_kit_dir="${target%/plugins/*}" ;;
       *) continue ;;
     esac
     target_real_kit="$(cd "$target_kit_dir" 2>/dev/null && pwd -P || true)"
@@ -392,6 +400,15 @@ install_target() {
   fi
 
   prune_orphan_skills "$destination_root"
+
+  if plugin_dest_root="$(plugin_destination "$target" 2>/dev/null)" && [[ -d "$kit_root/plugins" ]]; then
+    local source_plugin
+    for source_plugin in "$kit_root"/plugins/*; do
+      [[ -d "$source_plugin" && -f "$source_plugin/plugin.json" ]] || continue
+      install_one_skill "$source_plugin" "$plugin_dest_root" "${adapter}-plugins"
+    done
+    prune_orphan_skills "$plugin_dest_root"
+  fi
 
   if [[ "$install_rules" == true ]]; then
     init_receipt
@@ -648,6 +665,24 @@ if [[ "$dry_run" == false && -z "${AGENT_HARNESS_HOME:-}" && "$seen_adapters" ==
       fi
       printf 'win-sync synced: %s\n' "$win_dest"
     done
+    # Also sync plugins if present
+    if [[ -d "$kit_root/plugins" ]]; then
+      win_plugins_dir="${windows_gemini_home}/config/plugins"
+      /bin/mkdir -p "$win_plugins_dir"
+      for source_plugin in "$kit_root"/plugins/*/; do
+        source_plugin="${source_plugin%/}"
+        [[ -f "${source_plugin}/plugin.json" ]] || continue
+        plugin_name="$(basename "$source_plugin")"
+        win_plug_dest="${win_plugins_dir}/${plugin_name}"
+        if command -v rsync >/dev/null 2>&1; then
+          rsync -a --delete "${source_plugin}/" "$win_plug_dest/"
+        else
+          /bin/rm -rf "${win_plug_dest:?}"
+          /bin/cp -R "$source_plugin" "$win_plug_dest"
+        fi
+        printf 'win-sync plugin synced: %s\n' "$win_plug_dest"
+      done
+    fi
     # Also sync the GEMINI.md rule file if it was updated
     linux_gemini_md="${kit_home_root}/.gemini/GEMINI.md"
     win_gemini_md="${windows_gemini_home}/GEMINI.md"

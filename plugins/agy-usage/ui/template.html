@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Usage &amp; Quota</title>
+  <!-- INLINE_CSS -->
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-title">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <h1>Usage &amp; Quota</h1>
+          <span id="harness-badge" class="badge">Antigravity</span>
+        </div>
+        <div id="sync-meta" class="muted-xs">Scanning local logs…</div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="segmented view-tabs" role="tablist" aria-label="Dashboard view">
+          <button type="button" id="view-tab-pool" class="view-tab active" data-view="pool" role="tab" aria-selected="true">Pool &amp; Quotas</button>
+          <button type="button" id="view-tab-spend" class="view-tab" data-view="spend" role="tab" aria-selected="false">Project Spend</button>
+        </div>
+
+        <div class="segmented" role="group" aria-label="Time period">
+          <button type="button" class="seg-btn active" data-period="week">7D / Week</button>
+          <button type="button" class="seg-btn" data-period="today">Today</button>
+          <button type="button" class="seg-btn" data-period="30d">30D</button>
+          <button type="button" class="seg-btn" data-period="all">All</button>
+        </div>
+
+        <div class="segmented" role="group" aria-label="Currency">
+          <button type="button" class="cur-btn active" data-currency="USD">USD</button>
+          <button type="button" class="cur-btn" data-currency="VND">VND</button>
+          <button type="button" class="cur-btn" data-currency="BOTH">Both</button>
+        </div>
+
+        <button type="button" id="toggle-harnesses" class="pill-toggle" title="Toggle Claude Code and Codex logs">
+          + Claude &amp; Codex
+        </button>
+        <button type="button" id="toggle-exact" class="pill-toggle" title="Show exact logged tokens only (hide pre-Oct-8 IDE &amp; archive estimates)">Exact Only</button>
+
+        <button type="button" id="btn-refresh" class="icon-btn" title="Refresh telemetry" aria-label="Refresh">↻</button>
+        <button type="button" id="btn-settings" class="icon-btn" title="Settings &amp; Model Rates" aria-label="Settings">⚙</button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner hidden" role="status"></div>
+
+    <main id="main-content">
+      <section id="loading-skeleton" class="summary-grid">
+        <div class="card skeleton"></div>
+        <div class="card skeleton"></div>
+        <div class="card skeleton"></div>
+      </section>
+
+      <div id="pool-root" class="hidden"></div>
+
+      <div id="dashboard-body" class="hidden">
+        <section class="summary-grid">
+          <article class="card quota-card">
+            <div class="card-head">
+              <span class="card-label">Antigravity Weekly Quota</span>
+              <span id="window-badge" class="badge subtle">Rolling 7d</span>
+            </div>
+            <div class="hero-row">
+              <span id="weekly-pct" class="hero-value tabular">0%</span>
+              <span id="weekly-fraction" class="muted-sm tabular">$0.00 / $50.00</span>
+            </div>
+            <div class="progress-track" aria-label="Weekly quota progress">
+              <div id="weekly-bar" class="progress-fill"></div>
+            </div>
+            <div class="sub-metrics tabular">
+              <span id="weekly-remaining">Remaining: —</span>
+              <span id="weekly-burn">Burn: —/day</span>
+              <span id="weekly-projected">Proj: —</span>
+            </div>
+            <form id="calibrate-form" class="calibrate-row">
+              <input id="calibrate-pct" type="number" min="0.1" max="100" step="0.1" placeholder="Antigravity % (e.g. 35)" aria-label="Current Antigravity quota percentage">
+              <button type="submit" class="btn-secondary">Calibrate %</button>
+            </form>
+            <div id="calibration-note" class="muted-xs"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <span class="card-label">5-Hour Sprint Window</span>
+              <span id="sprint-pct-badge" class="badge subtle tabular">0%</span>
+            </div>
+            <div class="hero-row">
+              <span id="sprint-cost" class="hero-value tabular">$0.00</span>
+              <span id="sprint-cap" class="muted-sm tabular">/ $12.00 cap</span>
+            </div>
+            <div class="progress-track" aria-label="5-hour sprint progress">
+              <div id="sprint-bar" class="progress-fill"></div>
+            </div>
+            <div class="sub-metrics tabular">
+              <span id="sprint-tokens">0 tokens</span>
+              <span class="muted-xs">Pure Antigravity rolling 5h</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <span class="card-label">Period Spend &amp; Tokens</span>
+              <span id="cache-ratio-badge" class="badge subtle tabular">0% cached</span>
+            </div>
+            <div class="hero-row">
+              <span id="total-cost" class="hero-value tabular">$0.00</span>
+              <span id="total-tokens" class="muted-sm tabular">0 tokens</span>
+            </div>
+            <div class="stack-bar" title="Uncached Input / Cache Read / Output">
+              <div id="seg-input" class="stack-seg input"></div>
+              <div id="seg-cache" class="stack-seg cache"></div>
+              <div id="seg-output" class="stack-seg output"></div>
+            </div>
+            <div class="legend-row tabular">
+              <span><i class="dot input"></i>In: <b id="tok-input">0</b></span>
+              <span><i class="dot cache"></i>Cache: <b id="tok-cache">0</b></span>
+              <span><i class="dot output"></i>Out: <b id="tok-output">0</b></span>
+            </div>
+            <div id="precision-meta" class="muted-xs tabular"></div>
+          </article>
+        </section>
+
+        <section class="card chart-card">
+          <div class="card-head">
+            <span id="chart-title" class="card-label">14-Day Daily Burn</span>
+            <span id="chart-hover-info" class="muted-xs tabular">Hover a bar for details</span>
+          </div>
+          <div id="daily-chart" class="chart-wrap"></div>
+        </section>
+
+        <section class="card table-card">
+          <div class="section-head">
+            <div class="tabs-group">
+              <button type="button" id="tab-projects" class="tab-btn active">Projects (<span id="count-projects">0</span>)</button>
+              <button type="button" id="tab-models" class="tab-btn">Models (<span id="count-models">0</span>)</button>
+            </div>
+            <input id="project-search" type="search" placeholder="Filter project…" aria-label="Filter projects">
+          </div>
+
+          <div id="panel-projects" class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Project</th>
+                  <th class="num">Cost</th>
+                  <th class="num">Tokens</th>
+                  <th class="num hide-sm">In / Cache / Out</th>
+                  <th class="num hide-xs">Convs</th>
+                </tr>
+              </thead>
+              <tbody id="projects-tbody"></tbody>
+            </table>
+            <div id="projects-empty" class="empty-state hidden">No project activity in this window.</div>
+          </div>
+
+          <div id="panel-models" class="table-wrap hidden">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th class="hide-sm">Pricing Tier</th>
+                  <th class="num">Steps</th>
+                  <th class="num">Tokens</th>
+                  <th class="num">Cost</th>
+                </tr>
+              </thead>
+              <tbody id="models-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <dialog id="settings-dialog" class="modal">
+      <form id="settings-form" class="modal-body">
+        <div class="modal-head">
+          <h2>Quota, Window &amp; Rate Settings</h2>
+          <button type="button" id="close-settings" class="icon-btn" aria-label="Close">✕</button>
+        </div>
+        <div class="form-grid">
+          <label>Weekly Cap (USD)
+            <input id="set-weekly-cap" type="number" min="1" step="1" required>
+          </label>
+          <label>5h Sprint Cap (USD)
+            <input id="set-sprint-cap" type="number" min="1" step="0.5" required>
+          </label>
+          <label>Weekly Window Mode
+            <select id="set-window-mode">
+              <option value="rolling_7d">Rolling 7 Days (168h)</option>
+              <option value="fixed_week">Fixed Weekly Reset</option>
+            </select>
+          </label>
+          <label>VND per 1 USD
+            <input id="set-vnd-rate" type="number" min="1000" step="100" required>
+          </label>
+          <label id="wrap-reset-day">Reset Weekday
+            <select id="set-reset-day">
+              <option value="0">Monday</option>
+              <option value="1">Tuesday</option>
+              <option value="2">Wednesday</option>
+              <option value="3">Thursday</option>
+              <option value="4">Friday</option>
+              <option value="5">Saturday</option>
+              <option value="6">Sunday</option>
+            </select>
+          </label>
+          <label id="wrap-reset-hour">Reset Hour (0–23)
+            <input id="set-reset-hour" type="number" min="0" max="23" step="1">
+          </label>
+        </div>
+
+        <h3 class="subhead">Model Tier Rates ($ / 1M Tokens)</h3>
+        <div id="rates-editor" class="rates-table"></div>
+
+        <div class="modal-foot">
+          <button type="button" id="cancel-settings" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary">Save &amp; Recalculate</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+  <!-- INLINE_JS -->
+</body>
+</html>

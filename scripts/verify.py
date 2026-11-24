@@ -266,6 +266,82 @@ def check_agy_rule_frontmatter(workspaces: list[Path]) -> list[str]:
     return errors
 
 
+ALLOWED_PLUGIN_FIELDS = {
+    "name",
+    "displayName",
+    "description",
+    "version",
+    "logo",
+    "suggestedPrompts",
+    "author",
+    "homepage",
+    "repository",
+    "disabled",
+}
+
+
+def validate_plugins(plugins_dir: Path) -> list[str]:
+    """Validate Antigravity plugin bundles under `plugins/`."""
+    errors: list[str] = []
+    if not plugins_dir.is_dir():
+        return errors
+
+    for plugin_dir in sorted(p for p in plugins_dir.iterdir() if p.is_dir() and not p.name.startswith(".")):
+        manifest = plugin_dir / "plugin.json"
+        if not manifest.is_file():
+            errors.append(f"{plugin_dir}: missing plugin.json")
+            continue
+        try:
+            pdata = json.loads(manifest.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            errors.append(f"{manifest}: invalid JSON ({exc})")
+            continue
+        if not isinstance(pdata, dict):
+            errors.append(f"{manifest}: plugin.json must be a JSON object")
+            continue
+
+        unknown = set(pdata.keys()) - ALLOWED_PLUGIN_FIELDS
+        if unknown:
+            errors.append(f"{manifest}: unsupported top-level plugin.json keys: {sorted(unknown)}")
+        pname = pdata.get("name", "")
+        if not isinstance(pname, str) or not NAME_RE.fullmatch(pname) or pname != plugin_dir.name:
+            errors.append(f"{manifest}: 'name' must match folder {plugin_dir.name!r} in lowercase kebab-case")
+        if not isinstance(pdata.get("description"), str) or not pdata["description"].strip():
+            errors.append(f"{manifest}: missing or empty 'description'")
+        logo = pdata.get("logo")
+        if logo is not None:
+            if not isinstance(logo, str) or logo.startswith("/") or not (plugin_dir / logo).is_file():
+                errors.append(f"{manifest}: invalid or missing logo asset {logo!r}")
+        prompts = pdata.get("suggestedPrompts")
+        if prompts is not None and (not isinstance(prompts, list) or len(prompts) > 3):
+            errors.append(f"{manifest}: 'suggestedPrompts' must be a list of at most 3 prompts")
+
+        mcp_cfg = plugin_dir / "mcp_config.json"
+        if mcp_cfg.is_file():
+            try:
+                mdata = json.loads(mcp_cfg.read_text(encoding="utf-8"))
+                if not isinstance(mdata.get("mcpServers"), dict):
+                    errors.append(f"{mcp_cfg}: missing 'mcpServers' object")
+            except json.JSONDecodeError as exc:
+                errors.append(f"{mcp_cfg}: invalid JSON ({exc})")
+
+        pskills = plugin_dir / "skills"
+        if pskills.is_dir():
+            for sdir in sorted(s for s in pskills.iterdir() if s.is_dir()):
+                sfile = sdir / "SKILL.md"
+                if not sfile.is_file():
+                    errors.append(f"{sdir}: missing SKILL.md")
+                    continue
+                try:
+                    meta = frontmatter(sfile)
+                except ValueError as exc:
+                    errors.append(f"{sfile}: {exc}")
+                    continue
+                if meta.get("name") != sdir.name or not meta.get("description"):
+                    errors.append(f"{sfile}: invalid skill frontmatter name/description")
+    return errors
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate skill structure and cross-machine portability.")
     parser.add_argument("workspaces", nargs="*", type=Path, help="Optional workspace directories to check")
@@ -368,6 +444,8 @@ def main(argv: list[str] | None = None) -> int:
             if not (profile_dir / req_profile).is_file():
                 errors.append(f"missing profile document: profiles/{req_profile}")
         errors.extend(profile_mcp_errors(profile_dir))
+
+    errors.extend(validate_plugins(ROOT / "plugins"))
 
     if errors:
         print("verification failed:", file=sys.stderr)
