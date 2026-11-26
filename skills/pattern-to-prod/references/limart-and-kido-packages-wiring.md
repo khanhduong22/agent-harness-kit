@@ -134,17 +134,21 @@ LimArt consumes `@kido/*` patterns via **Mode A Surgical Cherry-Pick** (copy/ada
 
 ## 5. `/swarm` Disjoint Execution & Verification Playbook
 
-When dispatching a multi-repo implementation swarm (`workspace: "inherit"`):
+When dispatching a multi-repo implementation swarm in Antigravity (`workspace: "inherit"`, `model` unset):
 
-1. **Disjoint Ownership (Never Overlap Files or Repos)**:
-   - **Author 1 (`kido-pkg-<topic>`)**: owns `~/Workspace/kido-packages` ONLY.
-   - **Author 2 (`limart-<topic>`)** (or `limstore-<topic>`): owns `~/Workspace/limart` ONLY.
-   - **Author 3 (`kit-<topic>` / `blog-<topic>`, optional)**: owns `~/Workspace/agent-harness-kit` or `~/kido-blog` ONLY.
-   - **Verifier (`verifier`)**: **strictly read-only** across all touched repos; waits for `@verifier` mentions from all authors before posting consolidated pass report to `@coordinator`.
+0. **Coordinator Setup & Board Hygiene**:
+   - Load `swarm_pane` before adding workers to write `<appData>/brain/<conversation-id>/.system_generated/swarm/plan.json`, add `monitor` when `swarm_monitor` is in the skill list (never add `narrator` unless explicitly requested), and end the creation turn with the exact `open_board` token on its own line.
+   - On Claude Code / Codex (no `swarm` tool), fall back to `subagent-worktree-orchestrator`.
+1. **Disjoint Ownership (Never Overlap Files or Repos; Names `<= 24` Chars)**:
+   - **Author 1 (`kido-pkg`)**: owns `~/Workspace/kido-packages` ONLY.
+   - **Author 2 (`limart`)**: owns `~/Workspace/limart` ONLY.
+   - **Author 3 (`kit` / `blog`, optional)**: owns `~/Workspace/agent-harness-kit` or `~/kido-blog` ONLY.
+   - **Verifier (`verifier`)**: **strictly read-only** across all touched repos; receives peer handoffs via `@verifier`, runs verification gates, and posts `@coordinator [done]` with summary + cited `#seq`s.
 2. **Prohibited inside Worker Briefs**:
    - Never touch sibling repositories outside assigned repo.
    - Never run `git commit` or `git push`.
    - Never weaken assertions or leave failing `tsc --noEmit` errors in touched files.
+   - Never emit `English Coach` blocks or conversational filler in worker turns or `post_message` board posts.
 3. **Exact Verification Commands**:
    ```bash
    # Repo 1: kido-packages

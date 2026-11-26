@@ -13,6 +13,10 @@
     },
     "redis": {
       "url": "http://localhost:33000/redis"
+    },
+    "ops": {
+      "command": "node",
+      "args": ["${AGENT_HARNESS_KIT_ROOT}/gateway/dist/src/ops/cli.js"]
     }
   },
   "export": [
@@ -22,7 +26,16 @@
     "postgres:query",
     "postgres:list_databases",
     "redis:scan",
-    "redis:get"
+    "redis:get",
+    "ops:list_hosts",
+    "ops:host_overview",
+    "ops:docker_ps",
+    "ops:docker_stats",
+    "ops:docker_logs",
+    "ops:docker_inspect",
+    "ops:systemd_status",
+    "ops:proxy_logs",
+    "ops:read_config"
   ],
   "env": {
     "local": { "DATABASE_URL": "${PG_LOCAL_URL}" },

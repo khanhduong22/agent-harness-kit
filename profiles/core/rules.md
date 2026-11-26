@@ -8,6 +8,7 @@ This profile defines company-wide baseline conventions for repositories where no
 - Never execute destructive database commands without explicit user sign-off.
 - Always provide test execution evidence before claiming task completion.
 - Maintain a single conventional commit per pull request.
+- Use `mcp__kido-mcp__ops__*` read-only tools for remote server diagnostics on managed nodes instead of raw `ssh`, `scp`, or `rsync` (direct SSH is permitted on designated DEV hosts such as `index-dev-api`).
 
 ## Global MCP Servers & Tool Allowlist
 The installer renders `kido-mcp` (backed by `gateway/`) into project MCP configs and tool allowlists.
@@ -22,6 +23,15 @@ mcp_tools = [
   "mcp__kido-mcp__framefit__get_layout_spec",
   "mcp__kido-mcp__framefit__get_metadata",
   "mcp__kido-mcp__framefit__compare_node_to_dom",
+  "mcp__kido-mcp__ops__list_hosts",
+  "mcp__kido-mcp__ops__host_overview",
+  "mcp__kido-mcp__ops__docker_ps",
+  "mcp__kido-mcp__ops__docker_stats",
+  "mcp__kido-mcp__ops__docker_logs",
+  "mcp__kido-mcp__ops__docker_inspect",
+  "mcp__kido-mcp__ops__systemd_status",
+  "mcp__kido-mcp__ops__proxy_logs",
+  "mcp__kido-mcp__ops__read_config",
 ]
 
 [mcp.kido-mcp]

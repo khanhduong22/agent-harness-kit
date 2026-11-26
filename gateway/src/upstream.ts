@@ -33,6 +33,23 @@ export interface MountStatus {
 const GATEWAY_CLIENT_INFO = { name: "kido-mcp-gateway", version: "0.1.0" } as const;
 
 /**
+ * Resolves `${VAR}` references in a single string against `source`.
+ */
+export function resolveEnvString(
+  value: string,
+  label: string,
+  source: NodeJS.ProcessEnv = process.env,
+): string {
+  return value.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (_match, name: string) => {
+    const found = source[name];
+    if (found === undefined) {
+      throw new Error(`environment variable ${name} referenced by ${label} is not set`);
+    }
+    return found;
+  });
+}
+
+/**
  * Resolves `${VAR}` references against the process environment.
  *
  * Secrets live in the environment, never in config, so a config value is either
@@ -44,13 +61,7 @@ export function resolveEnvReferences(
 ): Record<string, string> {
   const resolved: Record<string, string> = {};
   for (const [key, value] of Object.entries(values)) {
-    resolved[key] = value.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (_match, name: string) => {
-      const found = source[name];
-      if (found === undefined) {
-        throw new Error(`environment variable ${name} referenced by ${key} is not set`);
-      }
-      return found;
-    });
+    resolved[key] = resolveEnvString(value, key, source);
   }
   return resolved;
 }
@@ -163,11 +174,16 @@ export class MountRegistry {
       });
     }
     const env = resolveEnvReferences({ ...(spec.env ?? {}), ...overlay });
+    const argSource: NodeJS.ProcessEnv = { ...process.env, ...env };
+    const args = (spec.args ?? []).map((arg, index) =>
+      resolveEnvString(arg, `args[${index}]`, argSource),
+    );
+    const cwd = spec.cwd !== undefined ? resolveEnvString(spec.cwd, "cwd", argSource) : undefined;
     return new StdioClientTransport({
       command: spec.command,
-      args: spec.args ?? [],
+      args,
       env: { ...inheritedEnvironment(), ...env },
-      ...(spec.cwd ? { cwd: spec.cwd } : {}),
+      ...(cwd ? { cwd } : {}),
       stderr: "inherit",
     });
   }

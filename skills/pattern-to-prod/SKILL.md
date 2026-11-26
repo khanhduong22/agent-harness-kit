@@ -97,14 +97,16 @@ Before designing algorithms, extract proven heuristics, edge-case guards, and tr
 
 ## Stage 4: `/swarm` Parallel Execution & Verification Gates
 
-For multi-repo delivery, dispatch a **disjoint `workspace: "inherit"` swarm** (never run `git commit` or `git push` inside workers):
+For multi-repo delivery in Antigravity, dispatch a **disjoint `workspace: "inherit"` native `/swarm`** (never run `git commit` or `git push` inside workers):
+- Load `swarm_pane` before adding workers to maintain `<appData>/brain/<conversation-id>/.system_generated/swarm/plan.json`, add `monitor` if `swarm_monitor` is in the skill list (never add `narrator` unless explicitly requested), leave `model` unset on `swarm{action:"add"}`, use lowercase worker names `<= 24` chars (`kido-pkg`, `limart`, `kit`, `verifier`), enforce peer handoff (`authors -> @verifier -> @coordinator [done]`), and end the creation turn with the exact `open_board` line.
+- *Claude Code / Codex fallback*: Where the native `swarm` tool is absent, dispatch parallel subagents via [`subagent-worktree-orchestrator`](../subagent-worktree-orchestrator/SKILL.md).
 
-| Swarm Role | Exclusive Repo Ownership | Primary Deliverables |
+| Swarm Role (`<= 24` chars) | Exclusive Repo Ownership | Primary Deliverables |
 |---|---|---|
-| **Author 1 (`kido-pkg-*`)** | `~/Workspace/kido-packages` ONLY | `src/<slice>/`, simulator, tests, `tsup`/`package.json`/`registry.json`/MDX docs, OPSEC scan |
-| **Author 2 (`limstore-*`)** | `~/Workspace/limart` ONLY | `apps/api/src/lib/`, routes + CORS headers, `store-web` proxy + UI trace, API tests |
-| **Author 3 (optional)** | `~/Workspace/agent-harness-kit` or `~/kido-blog` | Harness skill updates (`verify.sh` + `skill_doctor.py` `100/100`) or bilingual deep-dive |
-| **Verifier (`verifier*`)** | **Read-only cross-repo** | Runs all builds, typechecks, test suites, OPSEC grep, symlink & `/skill-doctor` checks after authors finish |
+| **Author 1 (`kido-pkg`)** | `~/Workspace/kido-packages` ONLY | `src/<slice>/`, simulator, tests, `tsup`/`package.json`/`registry.json`/MDX docs, OPSEC scan |
+| **Author 2 (`limart`)** | `~/Workspace/limart` ONLY | `apps/api/src/lib/`, routes + CORS headers, `store-web` proxy + UI trace, API tests |
+| **Author 3 (`kit` / `blog`, optional)** | `~/Workspace/agent-harness-kit` or `~/kido-blog` | Harness skill updates (`verify.sh` + `skill_doctor.py` `100/100`) or bilingual deep-dive |
+| **Verifier (`verifier`)** | **Read-only cross-repo** | Runs all builds, typechecks, test suites, OPSEC grep, symlink & `/skill-doctor` checks after authors ping `@verifier` |
 
 **Mandatory Gates Before Reporting Complete**:
 - `kido-packages`: OPSEC grep = 0 matches; `pnpm --filter @kido/<combo> typecheck && build && test`; `pnpm --filter @kido/cli build && test`; `pnpm --filter docs build`.

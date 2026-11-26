@@ -13,7 +13,7 @@ Whenever a user says *"fix cái chat bên index"*, *"check slack index-dev"*, *"
 2. Downloads all attached screenshots, images, and video recordings to local disk (`/tmp/slack-thread-<ts>/attachments/`).
 3. Discovers linked GitHub tickets/issues and filters direct/shared tasks for `@Khánh Dương P.` (`U09NR1YEC3Y` / GitHub `khanhduong22`).
 4. Creates any missing GitHub Native Sub-Issues linked to the parent issue via `github-task-breakdown`.
-5. Dispatches parallel subagents (`subagent-worktree-orchestrator`) to fix each task at root cause in `index-web`, `index-api`, or `index-admin-cms`, verifies with tests + `tsc --noEmit`, and ships via 1-commit PRs.
+5. Dispatches native `/swarm` authors + verifier in Antigravity (or parallel subagents via `subagent-worktree-orchestrator` on Claude Code / Codex) to fix each task at root cause in `index-web`, `index-api`, or `index-admin-cms`, verifies with tests + `tsc --noEmit`, and ships via 1-commit PRs.
 
 ---
 
@@ -44,7 +44,7 @@ flowchart TD
     A["Step 1: Scan Channel or Fetch Thread<br/>(node .agents/scripts/fetch-slack-thread.mjs --latest)"] --> B["Step 2: Read summary.md, Inspect Screenshots<br/>& Check Existing GitHub Sub-Issues / Root Cause"]
     B --> G{"Step 2.5: Mandatory Confirmation Gate<br/>Present Triage Table & Ask User (ask_question)"}
     G -- "Approved by User" --> C["Step 3: Create Missing GitHub Native Sub-Issues<br/>(github-task-breakdown)"]
-    C --> D["Step 4: Dispatch Parallel Subagents<br/>(subagent-worktree-orchestrator: fix root cause & run tests)"]
+    C --> D["Step 4: Dispatch Native /swarm Authors + Verifier<br/>(or subagent-worktree-orchestrator fallback: fix root cause & run tests)"]
     D --> E["Step 5: Ship via 1-Commit PRs<br/>& Output Handover Summary Table"]
 ```
 
@@ -116,15 +116,18 @@ The script outputs:
 
 ---
 
-### Step 4: Dispatch Parallel Subagents & Fix at Root Cause
+### Step 4: Dispatch Native `/swarm` Authors + Verifier & Fix at Root Cause
 
-For independent sub-issues across different components or services (`index-web`, `index-api`, `index-admin-cms`), leverage **`subagent-worktree-orchestrator`**:
-
-1. **Decompose by Domain/File Boundary**:
-   - Subagent A (`Model: "flash"`): Fix authentication gate and default empty state on alerts.
-   - Subagent B (`Model: "flash"`): Synchronize AI Deep-Dive sidebar behavior between PC and mobile.
-   - Subagent C (`Model: "flash"`): Fix navigation links and expand click target for community cards.
-   - Subagent D (`Model: "flash"`): Prevent premature home screen state update before saving watchlist popup.
+1. **Antigravity Default (2+ Independent Sub-Issues — Native `/swarm`)**:
+   - Load `swarm_pane` before adding workers to maintain `<appData>/brain/<conversation-id>/.system_generated/swarm/plan.json`, add `monitor` when `swarm_monitor` is in the skill list (never add `narrator` unless explicitly requested), leave `model` unset on `swarm{action:"add"}`, and output the exact `open_board` line on creation.
+   - Spawn 1 author per disjoint domain/slice (`<= 24`-char lowercase names `^[a-z0-9][a-z0-9_-]{0,23}$`, e.g., `fe-alerts`, `fe-sidebar`, `fe-community`, `api-watchlist`) plus `verifier` (1 read-only verifier per 2–4 authors).
+   - **Workspace & Commit Mode**:
+     - Use `workspace: "inherit"` (forbid `git commit` / `git push` inside workers) when authors touch disjoint services or non-overlapping files on one branch.
+     - Use native `workspace: "share"` when separate PR branches or conflicting builds run concurrently in the same repo: authors commit locally on their worker branch (so `swarm{action:"kill"}` never wipes work), and the coordinator/shipper lands changes via `git merge --squash` before `kill` to preserve 1 Conventional Commit per PR.
+   - **Peer Handoff**: Authors ping `@verifier` when done; `verifier` runs `bun test`, `bun run lint`, `tsc --noEmit` and posts `@coordinator [done]` with test counts and `#seq` references. Never emit `English Coach` blocks in worker turns or board posts.
+2. **Single-Task Fast-Path & Non-Antigravity Fallback**:
+   - Fix a single isolated sub-issue inline without swarm overhead.
+   - On Claude Code / Codex (where native `swarm` is unavailable), dispatch parallel subagents via [`subagent-worktree-orchestrator`](../subagent-worktree-orchestrator/SKILL.md).
 
 2. **Implement at Root Cause (Ponytail Mindset)**:
    - Trace callers end-to-end; do not patch symptoms or add superficial `@ts-ignore` / hacky timeouts.

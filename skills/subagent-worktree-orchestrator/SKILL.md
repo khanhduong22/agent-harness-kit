@@ -1,11 +1,17 @@
 ---
 name: subagent-worktree-orchestrator
-description: "Orchestrates parallel subagent swarms and isolated Git worktrees across multi-domain or fullstack tasks (Spec, FE, BE, DevOps, QA). Use when running parallel subagents in a single batch call, isolating concurrent change streams in ~/.agent-worktrees, or coordinating FE + BE services via durable OpenSpec disk bridges. Triggers on 'parallel', 'ASAP', 'max speed', 'spawn subagents', 'split FE and BE', or 'worktree'."
+description: "Orchestrates parallel invoke_subagent batches and isolated Git worktrees (~/.agent-worktrees) across multi-domain or fullstack tasks (Spec, FE, BE, DevOps, QA) outside native /swarm sessions. Use when spawning headless subagents in a single batch call, isolating concurrent branches in git worktrees, or bridging FE + BE contracts on disk. Triggers on 'spawn subagents', 'split FE and BE', 'worktree', 'parallel subagents', or 'max speed'."
 ---
 
-# Subagent Swarm & Worktree Orchestrator
+# Parallel Subagent & Git Worktree Orchestrator
 
-Defines the operational protocol for a **Master Agent** to dispatch concurrent, file-partitioned subagent swarms and isolate parallel multi-service (`FE + BE`) workstreams across Git worktrees without branch contamination or context loss.
+Defines the operational protocol for a **Master Agent** to dispatch concurrent, file-partitioned `invoke_subagent` batches and isolate parallel multi-service (`FE + BE`) workstreams across Git worktrees without branch contamination or context loss.
+
+---
+
+## 0. Scope Boundary — Native `/swarm` Precedence
+
+When Antigravity `/swarm` is active (or invoked by a skill such as `pattern-to-prod`, `slack-index-autofix`, or `op-nda`), native `/swarm` (`rules/core.md` §3) supersedes this skill's `invoke_subagent` batching, bracketed `[YYYY-MM-DD HH:mm | #<issue>]` role names, `Model: "flash"` pinning, and manual `~/.agent-worktrees` creation. Use this skill for Claude Code, Codex, and non-`/swarm` Antigravity `invoke_subagent` delegation.
 
 ---
 
@@ -21,7 +27,7 @@ One worktree owns **one active objective, one branch, one OpenSpec change (if us
 
 ---
 
-## 2. Single-Batch Swarm Decomposition & Model Tiering
+## 2. Single-Batch Subagent Decomposition & Model Tiering (`invoke_subagent`)
 
 When urgency is signaled (*"ASAP"*, *"parallel"*, *"max speed"*) or work spans separable domains, partition files strictly with **zero overlap** and dispatch all subagents concurrently in a **single batch `invoke_subagent` call**:
 

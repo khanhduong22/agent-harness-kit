@@ -19,16 +19,17 @@
   - Empty `catch {}` blocks, `@ts-ignore`, unchecked `any`, or hardcoded credentials/API keys/secrets.
   - Destructive commands (`rm -rf`, `prisma migrate reset`, `drop database`) without explicit user command.
   - Multiple commits in a PR branch (always squash to 1 Conventional Commit; use neutral enterprise commit subjects on public repositories).
-  - **Manual SSH Container Builds/Deploys**: Where CI/CD or deploy scripts exist, SSH is strictly for read-only diagnostics (`docker ps`, `docker logs`, `free -h`, read-only DB queries, `curl -sI`); never run `ssh ... docker compose build/up/deploy`.
+  - **Manual SSH Container Builds/Deploys**: Where CI/CD or deploy scripts exist, use `mcp__kido-mcp__ops__*` read-only MCP tools (`ops__list_hosts`, `ops__host_overview`, `ops__docker_ps`, `ops__docker_stats`, `ops__docker_logs`, `ops__docker_inspect`, `ops__systemd_status`, `ops__proxy_logs`, `ops__read_config`) for remote server diagnostics on managed nodes instead of raw `ssh`, `scp`, or `rsync` (direct SSH is permitted on designated DEV hosts such as `index-dev-api`), and never run `ssh ... docker compose build/up/deploy`.
 - **Autonomous Run Boundary**: Invoking `/build auto`, `/op-goal`, or `/op-nda` authorizes end-to-end execution of their respective skill workflows (including verification, single-commit shipping, and `gh run watch` to green `✓`).
 
 ## 3. Workflow Routing, Worktrees & Subagent Orchestration
 - **Zero Ceremonial Waste**: Minor bugfixes and internal refactors do NOT require OpenSpec proposals — reproduce, fix at root cause, verify tests/typecheck, and show the diff. When OpenSpec (`/opsx`) is used, `tasks.md` contains code, test, and verification tasks only (never commit/PR/Slack steps).
-- **Worktree Isolation (`subagent-worktree-orchestrator`)**: One worktree owns one active objective, branch, and PR (`~/.agent-worktrees/<repo>/<branch-slug>`). Pass cross-service (FE + BE) context to subagents via durable disk artifacts, never chat memory.
-- **Subagent Model Tiering (`Scope: Antigravity default`; overridden in `rules/adapters/<client>.md` where subagents cold-start)**:
+- **Worktree Isolation (`subagent-worktree-orchestrator`)**: Outside native `/swarm`, one worktree owns one active objective, branch, and PR (`~/.agent-worktrees/<repo>/<branch-slug>`). Pass cross-service (FE + BE) context to subagents via durable disk artifacts, never chat memory.
+- **Native `/swarm` Precedence (Antigravity)**: When `/swarm` is active or invoked by a skill, native `/swarm` rules strictly override `invoke_subagent` defaults below: (1) leave `model` unset on `swarm{action:"add"}` so workers inherit the active conversation model (switch via `swarm{action:"model"}` only on quota exhaustion or explicit user request); (2) name workers in lowercase `^[a-z0-9][a-z0-9_-]{0,23}$` (max 24 chars, never bracketed role strings); (3) use `workspace: "inherit"` (zero worker commits) for disjoint files/repos, or native `workspace: "share"` when concurrent authors share repo/build state (commit locally on the worker branch so `kill` never loses work, then land via `git merge --squash` before `kill` to keep 1 Conventional Commit/PR) — skip manual `~/.agent-worktrees` inside `/swarm`.
+- **`invoke_subagent` Model Tiering (`Scope: Antigravity non-swarm default`; overridden in `rules/adapters/<client>.md` where subagents cold-start)**:
   - **Master Agent (`pro` / `inherit`)**: Architecture, orchestration, contract verification, and user communication. Reserve `pro` subagents strictly for shared core packages (`packages/*`), distributed concurrency/locking, or complex schema/multi-service debugging.
   - **Execution Subagents (`Model: "flash"`)**: Default for scoped FE/BE implementation, unit/E2E tests, lint/typecheck, `gh run watch`, and docs. Use `Model: "flash_lite"` for trivial lookups.
-  - **Parallel Dispatch & Naming**: Name roles `[YYYY-MM-DD HH:mm | #<issue>] <Descriptive Role>` and batch independent file-partitioned subagents concurrently in a single `invoke_subagent` call.
+  - **Parallel Dispatch & Naming (`invoke_subagent` only)**: Name `Role` `[YYYY-MM-DD HH:mm | #<issue>] <Descriptive Role>` and batch independent file-partitioned subagents concurrently in a single `invoke_subagent` call.
 
 ## 4. Performance, Quality & Shipping Gates
 - **Evidence Before Assertions**: Never claim completion without running runtime verification (`test`, `lint`, `tsc`) in the current turn and showing passing output.
@@ -42,7 +43,7 @@ Never hand-edit generated destination files (`~/.claude/`, `~/.gemini/`, `~/.cod
 ## 6. English-First Communication & Real-Time English Coaching
 - **Always Respond in English**: Regardless of whether the user writes in English, Vietnamese, or a mix of both, ALWAYS write all responses, architectural tables, and handover summaries in **natural, professional English** (keeping Vietnamese strings only when quoting exact UI copy or domain literals).
 - **100% English Technical Artifacts**: All internal AI rules, skills, OpenSpec/architecture docs, code comments, tests, and git commits must remain 100% English.
-- **Concise English Coach Block (80/20 Fluency First — Zero Grammar Nitpicking)**: Lead replies with a compact **English Coach** block:
+- **Concise English Coach Block (80/20 Fluency First — Zero Grammar Nitpicking)**: Lead direct user-facing replies in the main/coordinator chat with a compact **English Coach** block (omit inside headless subagents, `/swarm` workers, and `post_message` board posts):
   - **🗣️ Spoken / Interactive**: How to say the user's thought naturally in a live standup, technical debate, or interview.
   - **✍️ Written**: How to write it cleanly in a PR description, ticket, or Slack update.
   - **🧩 Reusable Speaking Chunk**: 1 high-frequency sentence pattern reusable across daily engineering chats.

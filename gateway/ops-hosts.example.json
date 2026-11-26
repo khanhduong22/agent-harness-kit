@@ -1,0 +1,34 @@
+{
+  "hosts": {
+    "app_pro": {
+      "fleet": "production",
+      "tier": "app",
+      "hostname": "app.example.internal",
+      "port": 22,
+      "user": "mcp_ro",
+      "identityFile": "~/.ssh/id_ed25519_mcp_ro",
+      "description": "Primary application node (Caddy/Nginx, web, API)",
+      "enabled": true
+    },
+    "data_pro": {
+      "fleet": "production",
+      "tier": "data",
+      "hostname": "data.example.internal",
+      "port": 22,
+      "user": "mcp_ro",
+      "identityFile": "~/.ssh/id_ed25519_mcp_ro",
+      "description": "Primary data/crawler node",
+      "enabled": true
+    },
+    "staging": {
+      "fleet": "staging",
+      "tier": "all-in-one",
+      "hostname": "staging.example.internal",
+      "port": 2222,
+      "user": "mcp_ro",
+      "identityFile": "${HOME}/.ssh/id_ed25519_mcp_ro",
+      "description": "Co-located dev/staging node",
+      "enabled": false
+    }
+  }
+}

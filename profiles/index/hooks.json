@@ -15,6 +15,12 @@
             "command": "{{HOOKS_DIR}}/guard-manual-migrations.sh",
             "timeout": 5,
             "statusMessage": "Checking for manual Prisma migrations..."
+          },
+          {
+            "type": "command",
+            "command": "{{HOOKS_DIR}}/guard-prod-ssh.sh",
+            "timeout": 5,
+            "statusMessage": "Checking for raw SSH access to managed nodes..."
           }
         ]
       },
