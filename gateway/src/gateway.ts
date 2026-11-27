@@ -17,10 +17,12 @@ import {
 import { VERIFY_UI_TOOL_NAME, runVerifyUiAgainstFigma, verifyUiToolDefinition } from "./composite.js";
 import {
   type GatewayConfig,
+  type UpstreamSpec,
   exportedToolName,
   parseExportEntry,
   validateConfig,
 } from "./config.js";
+import { redactSecrets } from "./ops/redact.js";
 import { MountRegistry, type MountStatus } from "./upstream.js";
 
 export const GATEWAY_STATUS_TOOL = "gateway_status";
@@ -46,6 +48,62 @@ function environmentProperty(environments: string[]) {
   };
 }
 
+const MUTATING_METHOD_PROP_RE = /\bmethod['"]?\s*:\s*['"`]\s*(POST|PUT|PATCH|DELETE)\b/i;
+const MUTATING_CF_HELPER_RE = /\bcloudflare\s*\.\s*(post|put|patch|delete)\s*\(/i;
+
+/**
+ * Detects mutating HTTP verbs inside arguments forwarded to a read-only mount
+ * (e.g. Cloudflare Code-Mode `execute` payloads) so writes are rejected locally.
+ */
+export function findMutatingVerbInReadOnlyCall(args: unknown): string | undefined {
+  if (typeof args === "string") {
+    const methodMatch = MUTATING_METHOD_PROP_RE.exec(args);
+    if (methodMatch?.[1]) return methodMatch[1].toUpperCase();
+    const helperMatch = MUTATING_CF_HELPER_RE.exec(args);
+    if (helperMatch?.[1]) return helperMatch[1].toUpperCase();
+    return undefined;
+  }
+  if (Array.isArray(args)) {
+    for (const item of args) {
+      const found = findMutatingVerbInReadOnlyCall(item);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  if (typeof args === "object" && args !== null) {
+    for (const value of Object.values(args)) {
+      const found = findMutatingVerbInReadOnlyCall(value);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+function scrubStructuredValue(value: unknown): unknown {
+  if (typeof value === "string") return redactSecrets(value);
+  if (Array.isArray(value)) return value.map((item) => scrubStructuredValue(item));
+  if (typeof value === "object" && value !== null) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = scrubStructuredValue(v);
+    }
+    return out;
+  }
+  return value;
+}
+
+function scrubCallToolResult(result: CallToolResult): CallToolResult {
+  return {
+    ...result,
+    content: result.content.map((block) =>
+      block.type === "text" ? { ...block, text: redactSecrets(block.text) } : block,
+    ),
+    ...(result.structuredContent !== undefined
+      ? { structuredContent: scrubStructuredValue(result.structuredContent) as Record<string, unknown> }
+      : {}),
+  };
+}
+
 /**
  * Re-describes an upstream tool under its exported name.
  *
@@ -53,16 +111,25 @@ function environmentProperty(environments: string[]) {
  * `environment` parameter, which is what lets one tool serve local, dev, and
  * staging instead of three near-identical registrations.
  */
-function reexport(tool: Tool, mount: string, environments: string[]): Tool {
+function reexport(tool: Tool, mount: string, environments: string[], spec?: UpstreamSpec): Tool {
   const schema = tool.inputSchema ?? { type: "object" as const };
   const properties: Record<string, object> = { ...(schema.properties ?? {}) };
   if (environments.length > 0) {
     properties[ENVIRONMENT_ARG] = environmentProperty(environments);
   }
+  const baseDescription = tool.description ?? `Proxied from upstream ${mount}.`;
+  const description =
+    spec?.readOnly && !baseDescription.startsWith("[Read-Only Guarded] ")
+      ? `[Read-Only Guarded] ${baseDescription}`
+      : baseDescription;
+  const annotations = spec?.readOnly
+    ? { ...(tool.annotations ?? {}), readOnlyHint: true, destructiveHint: false }
+    : tool.annotations;
   return {
     ...tool,
+    description,
+    ...(annotations ? { annotations } : {}),
     name: exportedToolName(mount, tool.name),
-    description: tool.description ?? `Proxied from upstream ${mount}.`,
     inputSchema: { ...schema, type: "object", properties },
   };
 }
@@ -132,7 +199,7 @@ export function createGateway(config: GatewayConfig): GatewayHandle {
       const upstream = await registry.listTools(mount, registry.defaultEnvironment);
       const found = upstream.tools.find((candidate) => candidate.name === tool);
       if (!found) continue;
-      tools.push(reexport(found, mount, environments));
+      tools.push(reexport(found, mount, environments, config.mount[mount]));
     }
 
     if (composite) {
@@ -182,15 +249,33 @@ export function createGateway(config: GatewayConfig): GatewayHandle {
     }
 
     const { mount, tool } = parseExportEntry(entry);
+    const spec = config.mount[mount];
+    if (spec?.readOnly) {
+      const mutatingVerb = findMutatingVerbInReadOnlyCall(resolved.rest);
+      if (mutatingVerb) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: `read-only mount ${JSON.stringify(mount)} blocked mutating HTTP method ${mutatingVerb} in tool ${JSON.stringify(tool)}; only GET/HEAD reads are permitted`,
+            },
+          ],
+        };
+      }
+    }
     try {
-      return await registry.callTool(mount, resolved.environment, tool, resolved.rest);
+      const result = await registry.callTool(mount, resolved.environment, tool, resolved.rest);
+      return spec?.readOnly || spec?.redactOutput ? scrubCallToolResult(result) : result;
     } catch (cause) {
       return {
         isError: true,
         content: [
           {
             type: "text",
-            text: `upstream ${mount} failed to handle ${tool}: ${cause instanceof Error ? cause.message : String(cause)}`,
+            text: redactSecrets(
+              `upstream ${mount} failed to handle ${tool}: ${cause instanceof Error ? cause.message : String(cause)}`,
+            ),
           },
         ],
       };

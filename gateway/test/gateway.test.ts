@@ -293,3 +293,49 @@ describe("status command", () => {
     assert.match(failure.stdout ?? "", /FAILED {2}wreck/);
   });
 });
+
+describe("readOnly and redactOutput upstream policy", () => {
+  const cfToken = "cfut_" + "MockTokenValueForGatewayTest123";
+  const config: GatewayConfig = {
+    mount: {
+      cf: { ...stub("cf"), readOnly: true, redactOutput: true },
+    },
+    export: ["cf:get_layout_spec"],
+  };
+
+  it("marks re-exported tools readOnlyHint=true and blocks mutating HTTP verbs before calling upstream", async () => {
+    const client = await connect(config);
+    const listed = await client.listTools();
+    const tool = listed.tools.find((candidate) => candidate.name === "cf__get_layout_spec");
+    assert.ok(tool);
+    assert.equal(tool.annotations?.readOnlyHint, true);
+    assert.equal(tool.annotations?.destructiveHint, false);
+    assert.match(tool.description ?? "", /^\[Read-Only Guarded\] /);
+
+    const blockedPost = (await client.callTool({
+      name: "cf__get_layout_spec",
+      arguments: { nodeId: "cloudflare.request({ method: 'POST', path: '/zones' })" },
+    })) as CallToolResult;
+    assert.equal(blockedPost.isError, true);
+    assert.match(text(blockedPost), /blocked mutating HTTP method POST/);
+
+    const blockedHelper = (await client.callTool({
+      name: "cf__get_layout_spec",
+      arguments: { nodeId: "cloudflare.delete('/zones/1/rulesets/2')" },
+    })) as CallToolResult;
+    assert.equal(blockedHelper.isError, true);
+    assert.match(text(blockedHelper), /blocked mutating HTTP method DELETE/);
+  });
+
+  it("allows GET reads and scrubs tokens from read-only upstream output", async () => {
+    const client = await connect(config);
+    const result = (await client.callTool({
+      name: "cf__get_layout_spec",
+      arguments: { nodeId: `GET /zones token=${cfToken}` },
+    })) as CallToolResult;
+    assert.notEqual(result.isError, true);
+    const out = text(result);
+    assert.ok(!out.includes(cfToken), "cfut_ token must be scrubbed");
+    assert.ok(out.includes("[REDACTED]"));
+  });
+});

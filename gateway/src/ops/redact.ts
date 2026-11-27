@@ -127,6 +127,13 @@ export function redactSecrets(input: string): string {
       .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, "[REDACTED]")
       .replace(/\bAIza[0-9A-Za-z_-]{12,}\b/g, "[REDACTED]")
       .replace(/\bxox[a-zA-Z]-[0-9A-Za-z-]{6,}\b/g, "[REDACTED]")
+      .replace(/\bcfut_[A-Za-z0-9_-]{16,}\b/g, "[REDACTED]")
+      .replace(/\bcfat_[A-Za-z0-9_-]{16,}\b/g, "[REDACTED]")
+      // Wirefilter request-header equality/substring checks (plain text or JSON-escaped quotes)
+      .replace(
+        /(http\.request\.headers\[[^\]]*\](?:\[\*\])?\s*(?:eq|ne|contains)\s*\\?")([^"\\\r\n]+)(\\?")/gi,
+        "$1[REDACTED]$3",
+      )
       // JSON string assignments: preserve surrounding double quotes so JSON stays parseable
       .replace(
         /("[^"\r\n]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|DATABASE_URL|REDIS_URL)[^"\r\n]*"\s*:\s*)"[^"\r\n]*"/gi,

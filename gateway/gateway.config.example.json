@@ -17,6 +17,14 @@
     "ops": {
       "command": "node",
       "args": ["${AGENT_HARNESS_KIT_ROOT}/gateway/dist/src/ops/cli.js"]
+    },
+    "cloudflare": {
+      "url": "https://mcp.cloudflare.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${CLOUDFLARE_API_TOKEN}"
+      },
+      "readOnly": true,
+      "redactOutput": true
     }
   },
   "export": [
@@ -35,7 +43,11 @@
     "ops:docker_inspect",
     "ops:systemd_status",
     "ops:proxy_logs",
-    "ops:read_config"
+    "ops:read_config",
+    "cloudflare:docs",
+    "cloudflare:search",
+    "cloudflare:execute",
+    "cloudflare:whoami"
   ],
   "env": {
     "local": { "DATABASE_URL": "${PG_LOCAL_URL}" },

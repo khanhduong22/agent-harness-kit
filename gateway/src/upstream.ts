@@ -7,6 +7,10 @@
  * `staging` is a different process with a different `DATABASE_URL`.
  */
 
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -32,6 +36,46 @@ export interface MountStatus {
 
 const GATEWAY_CLIENT_INFO = { name: "kido-mcp-gateway", version: "0.1.0" } as const;
 
+const SECRETS_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/**
+ * Parses a key=value dotenv file (default `~/.config/agent-harness/secrets.env`)
+ * as a fallback when secret environment variables are unset in `process.env`.
+ */
+export function loadSecretsEnvFallback(
+  filePath: string = process.env["AGENT_HARNESS_SECRETS_FILE"] ||
+    join(homedir(), ".config", "agent-harness", "secrets.env"),
+): Record<string, string> {
+  let raw: string;
+  try {
+    raw = readFileSync(filePath, "utf8");
+  } catch {
+    return {};
+  }
+
+  const parsed: Record<string, string> = {};
+  for (const rawLine of raw.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const withoutExport = trimmed.startsWith("export ") ? trimmed.slice(7).trim() : trimmed;
+    const eqIndex = withoutExport.indexOf("=");
+    if (eqIndex <= 0) continue;
+
+    const key = withoutExport.slice(0, eqIndex).trim();
+    if (!SECRETS_KEY_RE.test(key)) continue;
+
+    let value = withoutExport.slice(eqIndex + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"') && value.length >= 2) ||
+      (value.startsWith("'") && value.endsWith("'") && value.length >= 2)
+    ) {
+      value = value.slice(1, -1);
+    }
+    parsed[key] = value;
+  }
+  return parsed;
+}
+
 /**
  * Resolves `${VAR}` references in a single string against `source`.
  */
@@ -40,8 +84,9 @@ export function resolveEnvString(
   label: string,
   source: NodeJS.ProcessEnv = process.env,
 ): string {
+  const secretsFallback = source === process.env ? loadSecretsEnvFallback() : undefined;
   return value.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (_match, name: string) => {
-    const found = source[name];
+    const found = source[name] ?? secretsFallback?.[name];
     if (found === undefined) {
       throw new Error(`environment variable ${name} referenced by ${label} is not set`);
     }
@@ -167,14 +212,17 @@ export class MountRegistry {
 
   private createTransport(spec: UpstreamSpec, environment: string | undefined): Transport {
     const overlay = environment === undefined ? {} : (this.config.env?.[environment] ?? {});
+    const baseSource: NodeJS.ProcessEnv = { ...loadSecretsEnvFallback(), ...process.env };
     if (isHttpUpstream(spec)) {
-      const headers = resolveEnvReferences({ ...(spec.headers ?? {}) });
-      return new StreamableHTTPClientTransport(new URL(spec.url), {
+      const envSource: NodeJS.ProcessEnv = { ...baseSource, ...overlay };
+      const url = resolveEnvString(spec.url, "url", envSource);
+      const headers = resolveEnvReferences({ ...(spec.headers ?? {}) }, envSource);
+      return new StreamableHTTPClientTransport(new URL(url), {
         requestInit: Object.keys(headers).length > 0 ? { headers } : {},
       });
     }
-    const env = resolveEnvReferences({ ...(spec.env ?? {}), ...overlay });
-    const argSource: NodeJS.ProcessEnv = { ...process.env, ...env };
+    const env = resolveEnvReferences({ ...(spec.env ?? {}), ...overlay }, baseSource);
+    const argSource: NodeJS.ProcessEnv = { ...baseSource, ...env };
     const args = (spec.args ?? []).map((arg, index) =>
       resolveEnvString(arg, `args[${index}]`, argSource),
     );

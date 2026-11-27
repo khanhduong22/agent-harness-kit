@@ -106,6 +106,12 @@ describe("redact.ts path validation and secret scrubbing", () => {
     const skToken = "sk-proj-" + "TestOpenAiKey1234567890";
     const googleToken = "AIza" + "SyDummyGoogleApiKey123456";
     const slackToken = "xoxb-" + "1234567890-1234567890-AbCdEfGh";
+    const cfToken = "cfut_" + "AbCdEfGhIjKlMnOpQrStUvWx123456";
+    const cfatToken = "cfat_" + "AbCdEfGhIjKlMnOpQrStUvWx123456";
+    const wirefilterPlain = '(any(http.request.headers["x-health-check"][*] eq "otelSecretHeaderVal123="))';
+    const wirefilterJson = JSON.stringify({
+      expression: '(any(http.request.headers["x-health-check"][*] eq "otelJsonSecretVal456="))',
+    });
     const pemHeader = "-----BEGIN " + "RSA PRIVATE KEY-----";
     const pemFooter = "-----END " + "RSA PRIVATE KEY-----";
 
@@ -124,6 +130,10 @@ describe("redact.ts path validation and secret scrubbing", () => {
       `openai=${skToken}`,
       `google=${googleToken}`,
       `slack=${slackToken}`,
+      `cf=${cfToken}`,
+      `cfat=${cfatToken}`,
+      wirefilterPlain,
+      wirefilterJson,
       pemHeader,
       "MIIEowIBAAKCAQEAtestkeymaterial",
       pemFooter,
@@ -145,10 +155,18 @@ describe("redact.ts path validation and secret scrubbing", () => {
       skToken,
       googleToken,
       slackToken,
+      cfToken,
+      cfatToken,
+      "otelSecretHeaderVal123=",
+      "otelJsonSecretVal456=",
       "MIIEowIBAAKCAQEAtestkeymaterial",
     ]) {
       assert.ok(!scrubbed.includes(leak), `leak remained in output: ${leak}`);
     }
+    const scrubbedWireJson = JSON.parse(scrubbed.split("\n").find((line) => line.startsWith('{"expression"'))!) as {
+      expression: string;
+    };
+    assert.ok(scrubbedWireJson.expression.includes('"[REDACTED]"'));
     assert.ok(scrubbed.includes("[REDACTED]"));
     assert.ok(scrubbed.includes("https://svc:[REDACTED]@internal.example.com/hook"));
   });
@@ -556,5 +574,43 @@ describe("upstream.ts resolves ${VAR} in spec.args and spec.cwd", () => {
       () => resolveEnvReferences({ TOKEN: "${MISSING_VAR_XYZ}" }, {}),
       /MISSING_VAR_XYZ/,
     );
+  });
+
+  it("falls back to AGENT_HARNESS_SECRETS_FILE when variable is absent from process.env", async () => {
+    const tmpDir = await mkdtemp(join(tmpdir(), "kido-secrets-fallback-"));
+    const secretsFile = join(tmpDir, "secrets.env");
+    await writeFile(
+      secretsFile,
+      [
+        "# comment line",
+        'CLOUDFLARE_TEST_FALLBACK_TOKEN="cfut_fallbackTokenValue123456"',
+        "export QUOTED_SINGLE='single_val'",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const prevSecrets = process.env["AGENT_HARNESS_SECRETS_FILE"];
+    const prevToken = process.env["CLOUDFLARE_TEST_FALLBACK_TOKEN"];
+    const prevSingle = process.env["QUOTED_SINGLE"];
+    process.env["AGENT_HARNESS_SECRETS_FILE"] = secretsFile;
+    delete process.env["CLOUDFLARE_TEST_FALLBACK_TOKEN"];
+    delete process.env["QUOTED_SINGLE"];
+
+    try {
+      const resolved = resolveEnvReferences({
+        HEADER: "Bearer ${CLOUDFLARE_TEST_FALLBACK_TOKEN}",
+        SINGLE: "${QUOTED_SINGLE}",
+      });
+      assert.equal(resolved["HEADER"], "Bearer cfut_fallbackTokenValue123456");
+      assert.equal(resolved["SINGLE"], "single_val");
+    } finally {
+      if (prevSecrets === undefined) delete process.env["AGENT_HARNESS_SECRETS_FILE"];
+      else process.env["AGENT_HARNESS_SECRETS_FILE"] = prevSecrets;
+      if (prevToken === undefined) delete process.env["CLOUDFLARE_TEST_FALLBACK_TOKEN"];
+      else process.env["CLOUDFLARE_TEST_FALLBACK_TOKEN"] = prevToken;
+      if (prevSingle === undefined) delete process.env["QUOTED_SINGLE"];
+      else process.env["QUOTED_SINGLE"] = prevSingle;
+      await rm(tmpDir, { recursive: true, force: true });
+    }
   });
 });

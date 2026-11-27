@@ -32,6 +32,10 @@ mcp_tools = [
   "mcp__kido-mcp__ops__systemd_status",
   "mcp__kido-mcp__ops__proxy_logs",
   "mcp__kido-mcp__ops__read_config",
+  "mcp__kido-mcp__cloudflare__docs",
+  "mcp__kido-mcp__cloudflare__search",
+  "mcp__kido-mcp__cloudflare__execute",
+  "mcp__kido-mcp__cloudflare__whoami",
 ]
 
 [mcp.kido-mcp]

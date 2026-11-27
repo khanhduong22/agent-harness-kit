@@ -6,8 +6,16 @@
  * and selects a connection environment by parameter.
  */
 
+/** Policy flags enforced by the gateway around an upstream mount. */
+export interface UpstreamPolicy {
+  /** Enforce read-only semantics (blocks mutating HTTP verbs in execute-style tools and sets readOnlyHint). */
+  readOnly?: boolean;
+  /** Scrub secret patterns from returned tool outputs via `redactSecrets()`. Enabled automatically when `readOnly` is true. */
+  redactOutput?: boolean;
+}
+
 /** An upstream launched as a child process and spoken to over stdio. */
-export interface StdioUpstream {
+export interface StdioUpstream extends UpstreamPolicy {
   command: string;
   args?: string[];
   /** Values may only reference secrets as `${VAR}`; never a literal. */
@@ -16,7 +24,7 @@ export interface StdioUpstream {
 }
 
 /** An upstream reached over streamable HTTP. */
-export interface HttpUpstream {
+export interface HttpUpstream extends UpstreamPolicy {
   url: string;
   headers?: Record<string, string>;
 }
