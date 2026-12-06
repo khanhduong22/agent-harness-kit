@@ -28,6 +28,7 @@ done
   "$kit_root/skills/skill-doctor/scripts/skill_doctor.py" \
   "$kit_root/skills/skill-harvester/scripts/harvest_github_skills.py" \
   "$kit_root/skills/frontend-ui-engineering/scripts/audit_design_system.py" \
+  "$kit_root/skills/op-audit/scripts/quickscan.py" \
   "$kit_root"/plugins/*/server/*.py
 /usr/bin/env python3 "$kit_root/scripts/verify.py" "$@"
 

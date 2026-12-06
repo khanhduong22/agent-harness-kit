@@ -59,3 +59,5 @@
 {"id": "rule-15-portfolio-zero-tax-opsec", "type": "rule_contract", "critical": true, "files": ["AGENTS.md"], "must_match": ["references/", "Jaccard < 0\\.35", "context tax"], "must_not_match": []}
 {"id": "rule-16-native-swarm-precedence", "type": "rule_contract", "critical": true, "files": ["rules/core.md"], "must_match": ["Native `/swarm` Precedence", "leave `model` unset", "workspace: \"share\"", "git merge --squash"], "must_not_match": []}
 {"id": "rule-17-gemini-swarm-board-hygiene", "type": "rule_contract", "critical": true, "files": ["rules/adapters/gemini.md"], "must_match": ["swarm_pane", "open_board", "English Coach"], "must_not_match": []}
+{"id": "trig-op-audit-en", "type": "skill_trigger", "lang": "en", "critical": true, "prompt": "/op-audit run 6-pillar technical due diligence and project takeover audit with static quickscan, health scorecard, and rebuttal matrix", "expected_skill": "op-audit"}
+{"id": "trig-op-audit-vi", "type": "skill_trigger", "lang": "vi", "critical": true, "prompt": "tiếp nhận dự án mới, chạy audit dự án toàn diện 6 trụ cột bằng /project-audit và lập bảng điểm health scorecard", "expected_skill": "op-audit"}
