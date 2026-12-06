@@ -216,6 +216,9 @@ function getJitteredTTL(baseTTLSeconds: number, jitterPercent = 0.15): number {
 // 3600s with 15% jitter -> distributed uniformly between 3060s and 4140s
 ```
 
+### Startup Cache Client Readiness (`lazyConnect` + `enableOfflineQueue: false`)
+When Redis/Valkey clients set `lazyConnect: true` and `enableOfflineQueue: false` (to fail fast under outages instead of buffering unbounded commands in RAM), startup routines (cache flushes, warmers, schema-sync invalidations) throw `Stream isn't writeable and enableOfflineQueue options is false` if invoked before the handshake completes. Explicitly call `connect()` and await `"ready"` with a bounded timeout (`Promise.race` + `setTimeout(..., 2000).unref()`) before startup cache writes/flushes, and degrade cleanly when the cache is unreachable.
+
 ---
 
 ## 4. Node.js & Bun Event Loop Protection
@@ -262,6 +265,9 @@ WHERE (created_at, id) < ('2026-10-12 14:30:00', 49201)
 ORDER BY created_at DESC, id DESC
 LIMIT 20;
 ```
+
+### Caller-Aware Pagination Caps (`git grep` Before Clamping)
+Never clamp shared list/catalog endpoints blindly (`limit <= 100`) without first running `git grep` across internal callers (`sitemap.ts`, cache warmers, admin bulk selectors, export jobs). Clamping a shared endpoint silently truncates sitemaps and bulk pickers; either paginate internal callers in cursor/page loops until exhausted, or separate bounded public routes from an authenticated/internal bulk path.
 
 ---
 
@@ -392,6 +398,15 @@ Read [`references/database-migrations-and-concurrency-patterns.md`](references/d
 - Read [`references/timescale-and-pg-table-design.md`](references/timescale-and-pg-table-design.md) for PostgreSQL table design rules (`BIGINT GENERATED ALWAYS AS IDENTITY`, `TIMESTAMPTZ`, `TEXT` over `VARCHAR(n)`, `UNIQUE NULLS NOT DISTINCT`, `fillfactor = 90` HOT updates, `jsonb_path_ops` GIN indexes) and the 8-Point TimescaleDB Hypertable Candidacy Scoring Matrix (`timescale/pg-aiguide`).
 - Read [`references/clickhouse-olap-and-redis-cluster.md`](references/clickhouse-olap-and-redis-cluster.md) (`ClickHouse/agent-skills`, `redis/agent-skills`, `planetscale/database-skills`) for ClickHouse `MergeTree` sorting keys, `ReplacingMergeTree`, incremental Materialized Views, Redis Cluster `{hash-tag}` slot co-location against `CROSSSLOT` & hot-key mitigation, and horizontal relational sharding / transaction-mode pooling rules.
 - Read [`references/temporal-durable-workflows-and-sagas.md`](references/temporal-durable-workflows-and-sagas.md) (`temporalio/skill-temporal-developer`, `alibaba/open-code-review`) for Temporal replay determinism invariants, activity timeouts & heartbeats, LIFO saga compensation, safe `patched` versioning / `continueAsNew`, and high-concurrency PR review gates.
+
+### 8.14. Shared Search Index Isolation & Empty-Sandbox Boot Guard
+Namespace shared search engine indexes (e.g., Meilisearch) via `MEILISEARCH_INDEX_PREFIX` (`${prefix}products`) so staging/demo instances sharing a search node never mutate or overwrite production indexes. Gate startup reindexers so a `0`-row sandbox database skips `deleteAllDocuments()` instead of wiping live index data.
+
+### 8.15. Separating Prisma B-Tree `@@index` from `pg_trgm` `CONCURRENTLY` Runbooks
+Keep portable standard B-Tree indexes in `schema.prisma` (`@@index([...])`), and manage extension-dependent trigram GIN indexes (`CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE INDEX CONCURRENTLY IF NOT EXISTS ... USING GIN (col gin_trgm_ops);`) in an idempotent companion SQL runbook executed outside Prisma transactions so `prisma db push` never fails blindly where `pg_trgm` or extension privileges are absent.
+
+### 8.16. Zero-Lockout Lazy Password Hash Upgrade
+When migrating legacy plaintext/weak credentials without locking out existing users, inspect the stored hash prefix (`$argon2`/`$2`) to verify via `Bun.password.verify`, otherwise verify legacy plaintext with constant-time SHA-256 `crypto.timingSafeEqual` comparison and immediately hash + persist the upgraded secret on login.
 
 
 

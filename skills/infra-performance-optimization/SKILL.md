@@ -262,6 +262,16 @@ In containerized production architectures where reverse proxies (Caddy/Nginx) li
      fi
      ```
 
+### 6.1. Rollout Script Traps: Compose v2 Env Precedence & GNU `sed` Delimiters
+1. **Docker Compose v2 Empty-Env Precedence Trap**: In Docker Compose v2, shell environment variables override `.env`. Empty SSH-forwarded or CI-exported variables (`VAR=""`) shadow populated `.env` keys during `docker compose pull` / `up`, causing `error while interpolating ... required variable is missing`. Always export `.env` into the active shell right after writing `.env` and before invoking `docker compose`:
+   ```bash
+   set -a
+   # shellcheck disable=SC1091
+   . ./.env
+   set +a
+   ```
+2. **GNU `sed` `|` Delimiter Collision with Regex Alternation**: Never use `|` as the `sed -E` substitution delimiter when the pattern contains ERE alternation such as `(\?|$)` (e.g., `sed -E 's|/db(\?|$)|/demo_db\1|'` aborts with `unknown option to 's'`). Use `#` (`s#...#...#`) whenever patterns include `|` or `/`.
+
 ---
 
 ## 7 & 8. BunnyCDN Pull Zone Migration Cutover & Tier-1 Docker BuildKit Acceleration

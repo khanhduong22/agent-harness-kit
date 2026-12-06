@@ -438,6 +438,9 @@ If PageSpeed Insights reports a sudden score collapse on a site with fast server
 - Check container logs (`docker logs --tail 50 <web-container> | grep -E "ReferenceError|TypeError|digest"`), verify `curl -sL <url> | grep -i "digest"`, and check for undeclared destructured props, unshielded `window`/`localStorage` reads during render, or invalid nested HTML (`<p><div>...</div></p>`).
 - Enforce CI budgets in `lighthouserc.json` (`categories:performance >= 0.98`, `total-blocking-time <= 50`, `largest-contentful-paint <= 2000`, `cumulative-layout-shift <= 0.05`).
 
+### 5. CI Typecheck Gate Before Next.js Build (`next typegen`)
+When `tsconfig.json` includes `.next/types/**/*.ts` (standard in Next.js App Router), running `tsc --noEmit` on a clean CI checkout before `next build` fails on missing `.next/types/`, or checks stale types after route refactors. Define `"typecheck": "next typegen && tsc --noEmit"` in `package.json` so route/layout types are freshly generated before typechecking without executing a full bundle build.
+
 ---
 
 ## 8. Results & Metrics Benchmark
