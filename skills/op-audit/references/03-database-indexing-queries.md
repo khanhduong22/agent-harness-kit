@@ -49,3 +49,15 @@ Before recommending or dropping **any** index from static reading:
   - **L2**: Shared Redis JSON/Set cache with circuit-breaker fail-open when Redis is unavailable.
   - **Bulk snapshot when bounded**: If an existence check queries a finite catalog (e.g., 3,000 stock tickers), hydrate 1 Redis key (`symbols:known`, 24h TTL) + 5m L1 `Set` instead of thousands of per-item upstream checks.
   - **Why Infinite TTL (`no TTL`) is unsafe**: Newly listed entities would stick permanently in negative cache (`404`), delisted entities would fail to expire, and transient upstream 5xx errors could poison cache forever. Use tiered TTLs (e.g., `24h` found, `1h` confirmed `404`, `30s` transient error).
+
+## 6. PostgreSQL `pg_settings` & Telemetry Log Bloat Sanity Check
+Inspect Query #3 (largest tables) and Query #8 (`pg_settings`) in [`scripts/pg_audit.sql`](../scripts/pg_audit.sql) alongside schema/index findings:
+- **Stock Defaults Under-Utilizing Server & SSD/NVMe IOPS**:
+  - `shared_buffers = 128MB` (stock default): leaves hot tables/indexes competing with OS page cache; typically size to ~25% of DB RAM (within container `shm_size` and cgroup limits).
+  - `work_mem = 4MB` (stock default): causes non-trivial sorts and hash joins to spill to temporary disk (`Sort Method: external merge Disk` in `EXPLAIN (ANALYZE, BUFFERS)`).
+  - `random_page_cost = 4` (spinning-HDD default): on SSD/NVMe storage, biases the query planner toward `Seq Scan` instead of `Index Scan`; lower to `1.1–1.5` alongside `effective_cache_size` (~50–75% of RAM).
+- **Oversized `work_mem * max_connections` RAM Spike / OOM Risk**:
+  - `work_mem` is allocated **per sort/hash node per query**, not once per connection. High `work_mem` paired with high `max_connections` (`200+` without connection pooling) creates a multi-GB peak memory envelope (`max_connections × work_mem × concurrent_ops`) that risks Linux OOM kills under traffic bursts. Keep `work_mem` moderate (`8MB–32MB`), place PgBouncer / bounded app pools in front of Postgres, and use `SET LOCAL work_mem` only inside isolated analytics queries.
+- **Un-Pruned CMS / Telemetry Audit Log Bloat (`>= 20%` of DB Size)**:
+  - Check Query #3 (`pg_stat_user_tables` ordered by `pg_total_relation_size`): unbounded audit/request/webhook tables (e.g., `strapi_audit_logs`, `audit_logs`, job history, event logs) frequently swell to **20%+ of total database storage**, inflating backup/restore windows, slowing `VACUUM`, and thrashing shared buffers.
+  - Enforce scheduled batched retention pruning (or monthly range partitions + `DROP TABLE` on expired partitions) and ship long-term audit telemetry to object storage or an observability backend rather than primary OLTP Postgres.

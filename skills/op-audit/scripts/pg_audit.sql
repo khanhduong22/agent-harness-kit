@@ -106,6 +106,26 @@ WHERE con.contype = 'f'
     FROM pg_index ix
     WHERE ix.indrelid = con.conrelid
       AND ix.indisvalid
-      AND (ix.indkey::int2[])[1:array_length(con.conkey, 1)] = con.conkey
+      AND (string_to_array(ix.indkey::text, ' ')::int2[])[1:array_length(con.conkey, 1)] = con.conkey
   )
 ORDER BY n.nspname, c.relname, con.conname;
+
+-- 8. Key Memory & Planner Settings (detect untuned defaults or OOM work_mem * max_connections risks)
+SELECT
+  name,
+  setting,
+  unit,
+  current_setting(name) AS formatted_value,
+  boot_val,
+  source
+FROM pg_settings
+WHERE name IN (
+  'shared_buffers',
+  'work_mem',
+  'maintenance_work_mem',
+  'effective_cache_size',
+  'random_page_cost',
+  'effective_io_concurrency',
+  'max_connections'
+)
+ORDER BY name;

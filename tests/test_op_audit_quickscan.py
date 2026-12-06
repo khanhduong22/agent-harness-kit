@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,7 @@ from pathlib import Path
 
 KIT_ROOT = Path(__file__).resolve().parent.parent
 QUICKSCAN = KIT_ROOT / "skills" / "op-audit" / "scripts" / "quickscan.py"
+PG_AUDIT_SQL = KIT_ROOT / "skills" / "op-audit" / "scripts" / "pg_audit.sql"
 
 
 class QuickscanTests(unittest.TestCase):
@@ -105,6 +107,21 @@ class QuickscanTests(unittest.TestCase):
             )
             self.assertIn("# op-audit Static Quickscan", md_proc.stdout)
             self.assertIn("admin-controller-missing-role-guard", md_proc.stdout)
+
+    def test_pg_audit_sql_uses_one_based_indkey_array_and_checks_pg_settings(self) -> None:
+        sql = PG_AUDIT_SQL.read_text(encoding="utf-8")
+        self.assertIn("string_to_array(ix.indkey::text, ' ')", sql)
+        self.assertNotIn("ix.indkey::int2[]", sql)
+        self.assertIsNone(re.search(r"ix\.indkey\s*::\s*int2\[\]", sql))
+        self.assertIn("FROM pg_settings", sql)
+        for setting in (
+            "shared_buffers",
+            "work_mem",
+            "effective_cache_size",
+            "random_page_cost",
+            "max_connections",
+        ):
+            self.assertIn(setting, sql)
 
 
 if __name__ == "__main__":
