@@ -118,18 +118,19 @@ Global store (Zustand, Redux)    → Complex client state shared app-wide
 When auditing, documenting, or extending a design system, follow Anthropic's 3-mode workflow (full templates in `references/claude-design-system-and-anti-slop.md`):
 
 ### 1. Deterministic Codebase Audit (`audit` mode)
-Before manually reviewing files, run the deterministic scanner to compute a `0–100` Design System Health Score:
+Before manually reviewing files or marking any frontend task complete, run the deterministic scanner (use `--strict` as a pre-done Finish Gate) to compute a `0–100` Design System Health Score and detect P0/P1 runtime traps:
 
 ```bash
-python3 scripts/audit_design_system.py [target_directory]
+python3 scripts/audit_design_system.py [target_directory] --strict
 ```
 
-The scanner inspects 5 axes:
+The scanner inspects 6 axes:
 1. **Token Naming Consistency**: Detects mixed `camelCase` or `snake_case` CSS custom properties instead of lowercase `kebab-case` (`--color-surface-primary`).
 2. **Token Coverage (Hardcoded Magic Values)**: Flags raw inline hex colors and arbitrary Tailwind brackets (`p-[13px]`, `bg-[#1e293b]`, `text-[15px]`) that bypass semantic tokens.
 3. **Component State Completeness (`7-State Matrix`)**: Verifies interactive components (`Button`, `Input`, `Select`, `Modal`, `Tabs`, `Form`) cover `Default`, `Hover`, `Focus-Visible`, `Active`, `Disabled`, `Loading`, and `Error`.
 4. **Anthropic Anti-AI-Slop Tells**: Detects default Claude/SaaS palettes, formulaic CTA arrows (`→`), and tracked-out uppercase eyebrow overload.
 5. **WCAG 2.1 AA Static Checks**: Flags `<img>` without `alt`, non-semantic `<div onClick>` without `role`/`tabIndex`, and `outline-none` without a replacement `focus-visible:ring`.
+6. **Runtime Layout, Tailwind v4/Radix, Contrast & SPA Traps (`audit_ui_traps.py`)**: Blocks `P0` Tailwind v4/Radix `data-*` attribute mismatches (and compiled CSS verification), `Sheet` specificity clamps, Light Mode invisible tinted badges, and Nginx `/assets` 403 shadows, plus flags `P1` flex `SelectTrigger` overflows, nested `<Link><Button>`, and unstyled Dark Mode Recharts tooltips.
 
 ### 2. Avoid the AI Aesthetic (Anthropic's 5 Official Anti-AI-Slop Rules)
 
@@ -345,15 +346,16 @@ function useToggleTask() {
 
 ## Verification & Pre-Delivery Polish Checklist
 
-After building UI:
+After building UI (mandatory before reporting task complete):
 
-- [ ] Component renders without console errors
-- [ ] All interactive elements are keyboard accessible (Tab through the page)
+- [ ] **Finish Gate Scanner (`--strict`)**: `python3 scripts/audit_design_system.py <app-dir> --strict` exits `0` (`PASS`, 0 P0 traps)
+- [ ] **Compiled CSS Proof**: `dist/assets/*.css` emits `[data-orientation=horizontal]`, `[data-state=active]`, `[data-state=checked]` rules and zero sheet `max-width` clamps
+- [ ] **Live Browser Audit (`1440px` + `390px`, Dark + Light)**: Component/page renders with **0** console errors and **0** HTTP `>= 400` responses (including hard-reload of SPA routes like `/assets`)
+- [ ] **Drawers, Tabs & Charts**: Horizontal tabs stack compactly above content, side drawers expand to requested width without clipping trailing controls, DataGrids fit desktop width, and chart tooltips/Light-mode badges remain high-contrast
+- [ ] All interactive elements are keyboard accessible (Tab through the page) without `<button>`-inside-`<a>` nesting
 - [ ] Screen reader can convey the page's content and structure
-- [ ] Responsive: works at 320px, 390px, 768px, 1024px, 1440px
-- [ ] Loading, error, and empty states all handled
-- [ ] Follows the project's design system (spacing, colors, typography)
-- [ ] No accessibility warnings in dev tools or axe-core
+- [ ] Responsive: works cleanly at `320px`, `390px`, `768px`, `1024px`, `1440px`
+- [ ] Loading, error, and empty states all handled using semantic tokens
 
 ### Anti-AI-Aesthetic Invariants (Zero-Tolerance Rules)
 - [ ] **NO raw emojis as UI icons**: Always use vector SVGs (Lucide, Heroicons, Material Symbols, Radix Icons). Emojis render inconsistently across OSes and look unprofessional.

@@ -47,3 +47,40 @@ Audit the rendered implementation across both desktop (`1440px`) and mobile (`39
 Never conclude a UI review with vague adjectives ("looks clean and modern"). Emit an explicit `PASS` or `HOLD` gate:
 - **Return `HOLD`** whenever the first-read object is buried, forbidden generic defaults remain, or mobile/empty/error states are unverified. List exact required code changes and the viewport/state verification method for each.
 - **Return `PASS`** only when the primary object, primary action, state matrix, and `1440px`/`390px` viewports are verified with runtime evidence.
+
+---
+
+## 4. Mandatory Pre-Done Automated & Visual Finish Gate Protocol
+
+Run both automated and live rendered verification before closing any frontend UI, layout, or design-system task:
+
+### Gate A — Deterministic Static & Compiled-CSS Scan
+1. Run the bundled scanner in strict mode against the target frontend workspace (use `--json` for CI parsing):
+   ```bash
+   python3 $HOME/.agents/skills/frontend-ui-engineering/scripts/audit_design_system.py <app-dir> --strict
+   ```
+   A `HOLD` verdict (`P0 > 0`) MUST block task completion until every `P0` trap is fixed and `--strict` exits `0`.
+2. Whenever modifying CSS entrypoints, Tailwind config, or UI/Radix primitives, run the production build and inspect the emitted `dist/assets/*.css` bundle to prove active selectors match the runtime DOM attributes:
+   - `[data-orientation=horizontal]` maps to `flex-direction: column` (for horizontal `Tabs`), NOT only bare `[data-horizontal]`.
+   - `[data-state=active]` maps to active trigger surface/text/underline rules, NOT only bare `[data-active]`.
+   - `[data-state=checked]` maps to primary filled Checkbox/Switch rules, NOT only bare `[data-checked]`.
+   - `[data-side=right]` / `[data-side=left]` contains NO high-specificity `max-width` override clamping `sm:max-w-lg` / `sm:max-w-2xl` sheets.
+
+### Gate B — The 7 High-Impact UI Regression Traps
+
+| Trap ID & Severity | Visible Symptom | Root Cause | Exact Fix |
+|---|---|---|---|
+| `TW4_RADIX_DATA_VARIANT` (`P0`) | Tabs stretch vertically in a giant side column; active tab pill & checked checkbox stay invisible | `shadcn` bare variants (`data-horizontal:`, `data-active:`, `data-checked:`, `data-open:`) compile to `[data-*]` in Tailwind v4 while Radix emits `data-orientation` / `data-state`, or `<TabsPrimitive.Root>` misses `orientation={orientation}` | Define `@custom-variant` rules mapping BOTH Base UI (`[data-*]`) and Radix (`[data-state=...]`, `[data-orientation=...]`) in `index.css`, OR use explicit bracketed `data-[state=...]:` / `data-[orientation=...]:`; always pass `orientation={orientation}` to `TabsPrimitive.Root` |
+| `SHEET_WIDTH_SPECIFICITY_CLAMP` (`P0`) | Side drawers clip action buttons at `384px` even when `sm:max-w-lg` / `sm:max-w-2xl` is passed | `data-[side=right]:sm:max-w-sm` (`0,2,0`) out-specifies consumer `sm:max-w-lg` (`0,1,0`) and cannot be deduped by `tailwind-merge` | Apply side width defaults conditionally inside `cn(...)` before `className`; add sticky padded `SheetHeader` (`pr-12`) + `flex-1 overflow-y-auto` scrollable body |
+| `LIGHT_MODE_INVISIBLE_BADGE` (`P0`) | Status badges (`Success`, `Info`, `Destructive`) appear white-on-white in Light Mode | `:root` defines `--*-foreground` as near-white for solid buttons, then `-light` variants reuse `text-*-foreground` on `bg-*/10` subtle backgrounds | Keep `:root` `--*-foreground` for solid fills only; give `-light` and `-outline` badge/chip variants dark text tokens (`text-emerald-800`, `text-sky-800`, `text-amber-800`, `text-red-700`) with `dark:text-*-300` |
+| `FLEX_SELECT_OVERFLOW` (`P1`) | `<SelectTrigger>` + adjacent `<Input>`/`<Button>` clip off the right edge of narrow cards/drawers | `SelectTrigger` with `flex-1` omits `min-w-0`, forcing `whitespace-nowrap` labels wider than the parent container | Add `min-w-0` alongside `flex-1`, or split Select onto row 1 and Input + CTA onto row 2 inside cards/sheets |
+| `INVALID_LINK_BUTTON_NESTING` (`P1`) | Accessibility/DOM warnings or clipped focus outlines on navigation CTAs | Wrapping `<Button>` inside `<Link>`/`<NavLink>` nests `<button>` inside `<a>` | Compose `<Button asChild><Link to="...">...</Link></Button>` (Radix) or `render`/`nativeButton={false}` (Base UI) |
+| `RECHARTS_DARK_TOOLTIP_UNSTYLED` (`P1`) | Hovering charts in Dark Mode pops up a blinding bright-white box with faint text | `<Tooltip />` defaults to `#ffffff` inline style when `contentStyle` / custom `content` is omitted | Bind `contentStyle` to `var(--popover)`, `var(--border)`, `var(--popover-foreground)` and style axes/gridlines with `var(--muted-foreground)` / `var(--border)` |
+| `NGINX_SPA_DIR_SHADOW` (`P0`) | Direct load or hard browser reload of `/assets` returns Nginx `403 Forbidden` | Vite emits static bundles under `/assets/`, so `try_files $uri $uri/ /index.html` hits `$uri/` (directory index disabled -> 403) instead of `index.html` | Add exact `location = /assets` and `location = /assets/` blocks serving `/index.html` before `location /`, and drop `$uri/` (`try_files $uri /index.html;`) while preserving `location ~* \.(?:css|js|...)$` |
+
+### Gate C — Real Browser Pre-Done Verification Matrix (`1440px` + `390px`, Dark + Light)
+Whenever a local preview/dev server or deployed URL is reachable, exercise and visually inspect the rendered UI (via browser subagent or Playwright) before reporting done:
+1. **Console & Network**: **0** runtime console errors and **0** failed HTTP requests (`status >= 400`), including hard-reloading deep SPA routes such as `/assets`.
+2. **Tabs & Alignment (`1440px`)**: Horizontal tabs stack above their panels (compact `~36–44px` height, visible active pill/underline), and sticky header left/right edges align flush with `<main>` container edges.
+3. **Themes (`Dark` + `Light`)**: Toggle Light and Dark modes on data-dense views; confirm badges, alerts, tables, steppers, checkboxes, and Recharts tooltips/axes maintain WCAG AA readability.
+4. **Drawers & Tables (`1440px` + `390px`)**: Open detail drawers/sheets to verify consumer width overrides (`sm:max-w-lg`, `sm:max-w-2xl`) and check with bounding boxes that trailing buttons/inputs stay cleanly inside container bounds (`gap >= 12px`); confirm DataGrid `tableWidth <= wrapperWidth` at `1440px`.

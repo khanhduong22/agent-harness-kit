@@ -19,6 +19,9 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Tuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from audit_ui_traps import analyze_runtime_traps  # noqa: E402
+
 IGNORE_DIRS = {
     ".git",
     "node_modules",
@@ -278,6 +281,7 @@ def compute_score(
     hardcoded_issues: int,
     slop_issues: int,
     a11y_issues: int,
+    runtime_traps: List[Dict[str, str]] | None = None,
 ) -> Tuple[int, str]:
     score = 100
     if tokens_count == 0:
@@ -286,6 +290,11 @@ def compute_score(
     score -= min(30, hardcoded_issues * 2)
     score -= min(20, slop_issues * 4)
     score -= min(30, a11y_issues * 5)
+    if runtime_traps:
+        p0_count = sum(1 for t in runtime_traps if t["severity"] == "P0")
+        p1_count = sum(1 for t in runtime_traps if t["severity"] == "P1")
+        score -= min(40, p0_count * 12)
+        score -= min(16, p1_count * 4)
     score = max(0, score)
 
     if score >= 85:
@@ -306,25 +315,32 @@ def render_markdown(
     state_matrix: List[Dict[str, object]],
     slop_issues: List[Dict[str, str]],
     a11y_issues: List[Dict[str, str]],
+    runtime_traps: List[Dict[str, str]] | None = None,
 ) -> str:
+    runtime_traps = runtime_traps or []
+    p0_count = sum(1 for t in runtime_traps if t["severity"] == "P0")
+    finish_gate = "HOLD" if p0_count > 0 else "PASS"
     score, rating = compute_score(
         len(tokens),
         len(naming_issues),
         len(hardcoded_issues),
         len(slop_issues),
         len(a11y_issues),
+        runtime_traps,
     )
 
     lines: List[str] = [
         f"## Design System Audit: `{target.name}` ({score}/100)",
         "",
         "### Summary",
+        f"- **Finish Gate Verdict**: **{finish_gate}** ({p0_count} P0 runtime/layout traps, {len(runtime_traps)} total traps)",
         f"- **Components reviewed**: {comp_count}",
         f"- **CSS tokens defined**: {len(tokens)}",
         f"- **Consistency score**: **{rating}** (`{score}/100`)",
         f"- **Hardcoded token bypasses**: {len(hardcoded_issues)}",
         f"- **Anti-AI-Slop tells detected**: {len(slop_issues)}",
         f"- **WCAG 2.1 AA static warnings**: {len(a11y_issues)}",
+        f"- **Runtime/Tailwind v4/Radix/SPA traps**: {len(runtime_traps)}",
         "",
         "### Issues Found",
         "",
@@ -388,8 +404,27 @@ def render_markdown(
     else:
         lines.append("- Clean — zero static WCAG 2.1 AA violations detected.")
 
+    lines.extend(["", "#### 6. Runtime Layout, Tailwind v4/Radix, Contrast & SPA Traps"])
+    if runtime_traps:
+        for trap in runtime_traps[:25]:
+            lines.append(
+                f"- **[{trap['severity']} / {trap['id']}]** `{trap['location']}` — {trap['issue']} -> *{trap['fix']}*"
+            )
+        if len(runtime_traps) > 25:
+            lines.append(f"- *...and {len(runtime_traps) - 25} additional runtime traps.*")
+    else:
+        lines.append("- Clean — zero Tailwind v4/Radix, Sheet clamp, Light-mode contrast, Recharts, or SPA shadow traps detected.")
+
     lines.extend(["", "### Priority Fixes"])
     priorities: List[str] = []
+    if p0_count > 0:
+        priorities.append(
+            f"**Resolve {p0_count} P0 blocking UI traps (`HOLD`)** — fix Tailwind v4/Radix data-variant mismatches, drawer width specificity clamps, light-mode badge contrast, or Nginx `/assets` collisions before shipping."
+        )
+    elif runtime_traps:
+        priorities.append(
+            f"**Address {len(runtime_traps)} P1 layout/UX polish traps** — prevent flex Select overflow, invalid `<Link><Button>` nesting, or unstyled dark-mode chart tooltips."
+        )
     if a11y_issues:
         priorities.append(
             f"**Resolve {len(a11y_issues)} WCAG 2.1 AA accessibility gaps** — ensure every interactive element has keyboard operability and `:focus-visible` rings."
@@ -432,6 +467,11 @@ def main() -> int:
         action="store_true",
         help="Output structured JSON instead of Markdown report",
     )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit non-zero (1) if any P0 runtime/layout trap triggers Finish Gate HOLD",
+    )
     args = parser.parse_args()
 
     target = Path(args.target).resolve()
@@ -444,12 +484,16 @@ def main() -> int:
     hardcoded_issues, state_matrix, slop_issues, a11y_issues = analyze_components(
         target, comp_files
     )
+    runtime_traps = analyze_runtime_traps(target, comp_files, style_files)
+    p0_count = sum(1 for t in runtime_traps if t["severity"] == "P0")
+    finish_gate = "HOLD" if p0_count > 0 else "PASS"
     score, rating = compute_score(
         len(tokens),
         len(naming_issues),
         len(hardcoded_issues),
         len(slop_issues),
         len(a11y_issues),
+        runtime_traps,
     )
 
     if args.json:
@@ -457,6 +501,8 @@ def main() -> int:
             "target": target.name,
             "score": score,
             "rating": rating,
+            "finish_gate": finish_gate,
+            "p0_count": p0_count,
             "components_reviewed": len(comp_files),
             "tokens_defined": len(tokens),
             "naming_issues": naming_issues,
@@ -464,6 +510,7 @@ def main() -> int:
             "state_matrix": state_matrix,
             "slop_issues": slop_issues,
             "a11y_issues": a11y_issues,
+            "runtime_traps": runtime_traps,
         }
         print(json.dumps(payload, indent=2))
     else:
@@ -477,8 +524,11 @@ def main() -> int:
                 state_matrix,
                 slop_issues,
                 a11y_issues,
+                runtime_traps,
             )
         )
+    if args.strict and p0_count > 0:
+        return 1
     return 0
 
 
