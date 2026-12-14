@@ -43,6 +43,14 @@ const tools: Tool[] = [
       properties: { nodeId: { type: "string" }, url: { type: "string" } },
     },
   },
+  {
+    name: "execute",
+    description: "Stand-in for a Code-Mode execute tool; echoes the code it was given as JSON.",
+    inputSchema: {
+      type: "object",
+      properties: { code: { type: "string" }, truncate: { type: "boolean" } },
+    },
+  },
   ...NOISE_TOOLS.map((name) => ({
     name,
     description: "Unexported noise; must never appear in the gateway's tools/list.",
@@ -71,6 +79,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request): Promise<CallToo
             type: "text",
             text: `dom-diff node=${String(args["nodeId"])} url=${String(args["url"])} ${suffix}`,
           },
+        ],
+      };
+    case "execute":
+      return {
+        content: [
+          { type: "text", text: JSON.stringify({ executed: args["code"], truncate: args["truncate"] ?? null }) },
         ],
       };
     default:

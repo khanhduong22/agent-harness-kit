@@ -36,6 +36,7 @@ mcp_tools = [
   "mcp__kido-mcp__cloudflare__search",
   "mcp__kido-mcp__cloudflare__execute",
   "mcp__kido-mcp__cloudflare__whoami",
+  "mcp__kido-mcp__cloudflare__graphql_query",
 ]
 
 [mcp.kido-mcp]

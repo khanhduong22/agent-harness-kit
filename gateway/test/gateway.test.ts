@@ -272,8 +272,8 @@ describe("status command", () => {
     });
 
     const { stdout } = await execFileAsync(process.execPath, [CLI, "status", "--config", path]);
-    assert.match(stdout, /ok {6}alpha \(8 tools\)/);
-    assert.match(stdout, /ok {6}beta \(8 tools\)/);
+    assert.match(stdout, /ok {6}alpha \(9 tools\)/);
+    assert.match(stdout, /ok {6}beta \(9 tools\)/);
   });
 
   it("exits non-zero and names the failure when a mount is broken", async () => {

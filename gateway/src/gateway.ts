@@ -14,6 +14,13 @@ import {
   type Tool,
 } from "@modelcontextprotocol/sdk/types.js";
 
+import {
+  CLOUDFLARE_EXECUTE_TOOL,
+  CLOUDFLARE_MOUNT,
+  GRAPHQL_QUERY_TOOL_NAME,
+  graphqlQueryToolDefinition,
+  runGraphqlQuery,
+} from "./cloudflare-graphql.js";
 import { VERIFY_UI_TOOL_NAME, runVerifyUiAgainstFigma, verifyUiToolDefinition } from "./composite.js";
 import {
   type GatewayConfig,
@@ -179,6 +186,12 @@ export function createGateway(config: GatewayConfig): GatewayHandle {
   validateConfig(config);
   const registry = new MountRegistry(config);
   const composite = config.composite?.verify_ui_against_figma;
+  // The GraphQL tool exists only alongside a read-only Cloudflare mount that
+  // already exports `execute`, so it never widens what a config grants.
+  const graphqlQueryEnabled =
+    config.mount[CLOUDFLARE_MOUNT]?.readOnly === true &&
+    config.export.includes(`${CLOUDFLARE_MOUNT}:${CLOUDFLARE_EXECUTE_TOOL}`);
+  const cloudflareExecuteName = exportedToolName(CLOUDFLARE_MOUNT, CLOUDFLARE_EXECUTE_TOOL);
 
   const server = new Server(
     { name: "kido-mcp-gateway", version: "0.1.0" },
@@ -204,6 +217,11 @@ export function createGateway(config: GatewayConfig): GatewayHandle {
 
     if (composite) {
       tools.push(verifyUiToolDefinition(environments) as Tool);
+    }
+
+    // Listed only while the Cloudflare mount is up and its execute tool exists.
+    if (graphqlQueryEnabled && tools.some((candidate) => candidate.name === cloudflareExecuteName)) {
+      tools.push(graphqlQueryToolDefinition(environments) as Tool);
     }
 
     tools.push({
@@ -235,6 +253,24 @@ export function createGateway(config: GatewayConfig): GatewayHandle {
 
     if (composite && name === VERIFY_UI_TOOL_NAME) {
       return runVerifyUiAgainstFigma(registry, composite, resolved.rest, resolved.environment);
+    }
+
+    if (graphqlQueryEnabled && name === GRAPHQL_QUERY_TOOL_NAME) {
+      try {
+        return scrubCallToolResult(await runGraphqlQuery(registry, resolved.rest, resolved.environment));
+      } catch (cause) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: redactSecrets(
+                `upstream ${CLOUDFLARE_MOUNT} failed to handle ${GRAPHQL_QUERY_TOOL_NAME}: ${cause instanceof Error ? cause.message : String(cause)}`,
+              ),
+            },
+          ],
+        };
+      }
     }
 
     const entry = config.export.find((candidate) => {
