@@ -52,8 +52,6 @@ ovh-sgp
 15.235.244.192
 linkpul-vps
 176.123.9.230
-index-dev-data
-38.127.216.51
 index-dev-signoz
 195.114.193.157
 asus-wsl
@@ -65,13 +63,15 @@ ALL_HOSTS=$(printf '%s\n%s\n' "$STATIC_HOSTS" "$DYNAMIC_HOSTS" | awk 'NF && !see
 
 MATCHED_TARGET=$(CMD_INPUT="$CMD" HOSTS_INPUT="$ALL_HOSTS" awk '
 function init_hosts(    lines, n, i, h) {
+  dev_allowed_hosts["index-dev-api"] = 1
+  dev_allowed_hosts["38.127.8.216"] = 1
+  dev_allowed_hosts["index-dev-data"] = 1
+  dev_allowed_hosts["38.127.216.51"] = 1
   n = split(ENVIRON["HOSTS_INPUT"], lines, "\n")
   for (i = 1; i <= n; i++) {
     h = lines[i]
-    if (h != "") known_hosts[h] = 1
+    if (h != "" && !(h in dev_allowed_hosts)) known_hosts[h] = 1
   }
-  dev_allowed_hosts["index-dev-api"] = 1
-  dev_allowed_hosts["38.127.8.216"] = 1
 }
 
 # Split command string into shell-like segments across ;, &&, ||, |, &, (, ), `, newline,

@@ -519,9 +519,9 @@ class OpsReadonlySecurityTests(unittest.TestCase):
             timeout=15,
         )
 
-    def _run_hook(self, payload: dict[str, Any]) -> dict[str, Any]:
+    def _run_hook(self, payload: dict[str, Any], hosts_config: Path | None = None) -> dict[str, Any]:
         env = dict(os.environ)
-        env["OPS_HOSTS_CONFIG"] = str(self.hosts_config)
+        env["OPS_HOSTS_CONFIG"] = str(hosts_config or self.hosts_config)
         proc = subprocess.run(
             [str(GUARD_HOOK_SH)],
             input=json.dumps(payload),
@@ -805,6 +805,8 @@ class OpsReadonlySecurityTests(unittest.TestCase):
             "rsync -avz . linkpul-vps:/opt",
             "bash -c 'ssh contabo id'",
             "echo ok && ssh mock-prod uptime",
+            "ssh -J index-dev-data contabo",
+            "ssh index-dev-signoz uptime",
         ]
         for cmd in deny_cmds:
             with self.subTest(deny_cmd=cmd):
@@ -817,12 +819,55 @@ class OpsReadonlySecurityTests(unittest.TestCase):
             "ssh -T git@github.com",
             "ssh index-dev-api 'docker ps'",
             "rsync -avz . index-dev-api:/opt",
+            "ssh index-dev-data 'docker ps'",
+            "ssh root@38.127.216.51 uptime",
+            "rsync -avz . index-dev-data:/opt",
+            "scp x 38.127.216.51:/tmp",
             "bun test",
         ]
         for cmd in allow_cmds:
             with self.subTest(allow_cmd=cmd):
                 res = self._run_hook({"tool_name": "Bash", "tool_input": {"command": cmd}})
                 self.assertEqual(res["hookSpecificOutput"]["permissionDecision"], "allow")
+
+        dynamic_hosts_cfg = self.tmp_dir / "ops-hosts-dev-data.json"
+        dynamic_hosts_cfg.write_text(
+            json.dumps(
+                {
+                    "mock-prod": {
+                        "fleet": "kido-infra",
+                        "tier": "prod",
+                        "hostname": "192.0.2.10",
+                        "port": 2222,
+                        "user": "mcp_ro",
+                        "identityFile": str(self.identity_file),
+                        "enabled": True,
+                    },
+                    "index-dev-data": {
+                        "fleet": "index",
+                        "tier": "dev",
+                        "hostname": "38.127.216.51",
+                        "port": 2222,
+                        "user": "mcp_ro",
+                        "identityFile": str(self.identity_file),
+                        "enabled": True,
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        for cmd, expected in [
+            ("ssh index-dev-data 'docker ps'", "allow"),
+            ("ssh root@38.127.216.51 uptime", "allow"),
+            ("rsync -avz . index-dev-data:/opt", "allow"),
+            ("ssh mock-prod uptime", "deny"),
+        ]:
+            with self.subTest(dynamic_cmd=cmd, expected=expected):
+                res = self._run_hook(
+                    {"tool_name": "Bash", "tool_input": {"command": cmd}},
+                    hosts_config=dynamic_hosts_cfg,
+                )
+                self.assertEqual(res["hookSpecificOutput"]["permissionDecision"], expected)
 
     def test_08_shell_syntax_checks(self) -> None:
         scripts = [
