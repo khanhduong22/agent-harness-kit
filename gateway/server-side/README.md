@@ -15,7 +15,7 @@ Hardened SSH forced-command gatekeeper and `NOEXEC` Docker helper enabling zero-
    - `/etc/sudoers.d/mcp-ro` grants `mcp_ro ALL=(root) NOPASSWD: NOEXEC: /usr/local/libexec/mcp-ro-docker *`.
    - `mcp-ro-docker.py` queries `/var/run/docker.sock` directly over `AF_UNIX` (no `execve()` under `NOEXEC`), enforces `ps|stats|logs|inspect` allowlists, and strips `Config.Env` values (`EnvKeysOnly` keys only).
 5. **Path Allowlist & Secret Scrubbing**:
-   - `read_config` resolves symlinks with `os.path.realpath`, enforces `/opt/`, `/etc/caddy/`, `/etc/nginx/`, `/etc/systemd/system/`, `/www/wwwroot/`, and blocks `.env*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.kdbx`, `id_*`, `authorized_keys`, `*secret*`, `*credential*`, `shadow`, `gshadow`, `sudoers`, `.git`, `*.db`, `*.sqlite` on every segment.
+   - `read_config` resolves symlinks with `os.path.realpath`, enforces `/opt/`, `/etc/caddy/`, `/etc/nginx/`, `/etc/systemd/system/`, `/www/wwwroot/`, `/www/server/nginx/`, `/www/server/panel/vhost/nginx/`, `/www/wwwlogs/`, and blocks `.env*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.kdbx`, `id_*`, `authorized_keys`, `*secret*`, `*credential*`, `shadow`, `gshadow`, `sudoers`, `.git`, `*.db`, `*.sqlite` on every segment.
    - All output is scrubbed server-side for tokens/DSNs/keys and capped at `64 KiB`.
 
 ## Provisioning

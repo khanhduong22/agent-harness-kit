@@ -136,12 +136,18 @@ if { [ -d /www/server/panel/vhost/nginx ] || [ -d /www/wwwlogs ]; } && ! command
   DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1 && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq acl >/dev/null 2>&1 || true
 fi
 if command -v setfacl >/dev/null 2>&1; then
+  for parent_dir in /www /www/server /www/server/panel /www/server/panel/vhost; do
+    if [ -d "${parent_dir}" ]; then
+      setfacl -m u:mcp_ro:x "${parent_dir}"
+    fi
+  done
   if [ -d /www/server/panel/vhost/nginx ]; then
-    setfacl -m u:mcp_ro:x /www/server/panel /www/server/panel/vhost
     setfacl -R -m u:mcp_ro:rX /www/server/panel/vhost/nginx
+    find /www/server/panel/vhost/nginx -type d -exec setfacl -m d:u:mcp_ro:rX {} +
   fi
   if [ -d /www/wwwlogs ]; then
     setfacl -R -m u:mcp_ro:rX /www/wwwlogs
+    find /www/wwwlogs -type d -exec setfacl -m d:u:mcp_ro:rX {} +
   fi
 fi
 

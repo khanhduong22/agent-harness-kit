@@ -333,7 +333,7 @@ Before concluding task breakdown:
 
 ## 7. Retroactive PR-to-Issue Backfill Protocol (Zero `(no issue)` Morning Report Gate)
 
-Whenever ad-hoc chores, CVE upgrades, hotfixes, or multi-repo PRs are merged without a pre-existing GitHub issue (or when `morning-preflight.py` flags `untrackedMergedPrs`), complete all 7 steps **before** sending the Daily Report:
+Whenever ad-hoc chores, CVE upgrades, hotfixes, or multi-repo PRs are merged without a pre-existing GitHub issue (or when the `morning-preflight.py` output has a non-empty `untrackedMergedPrs`), complete all 7 steps **before** showing the Daily Report:
 
 1. **Group Related PRs**: Collapse paired `dev` + `staging` promotion PRs covering the same deliverable (e.g. a feature/chore PR and its `develop -> staging` promotion PR) into one tracked issue.
 2. **Estimate True Points via `est-point`**: Compute standalone Story Points (`Senior = 0.5x`, never `0.0 Pt` for real merged engineering work).
@@ -346,4 +346,4 @@ Whenever ad-hoc chores, CVE upgrades, hotfixes, or multi-repo PRs are merged wit
 6. **Close Issue & Backfill PR Links**:
    - Close the issue referencing the merged PR(s).
    - Append `Closes #<issue_number>` (or `Closes idx-vn/<repo>#<issue_number>` for cross-repo) to the existing body of each merged PR via `env -u GITHUB_TOKEN gh pr edit <pr> --repo idx-vn/<repo> --body "..."` (preserving original PR content).
-7. **Re-Run Pre-Flight Report**: Run `python3 <workspace>/.agents/scripts/morning-preflight.py --project index --skip-brain` and confirm `"untrackedMergedPrs": []` and zero `(no issue)` rows in the delivered report.
+7. **Re-Run Pre-Flight Report**: Run `python3 <workspace>/.agents/scripts/morning-preflight.py --project index --skip-brain` and confirm `"untrackedMergedPrs": []` and zero `(no issue)` rows in the regenerated `<workspace>/daily-index/reports/<date>.slack.txt`. Then show the report in chat as text. The Slack table DM is off by default: do not add `--slack-dm` or run `send-daily-report-slack.py` unless the user asks for the DM.

@@ -85,6 +85,8 @@ def _make_mock_docker_server(sock_path: Path, state: dict[str, Any]) -> _UnixThr
         "Created": "2026-11-25T01:00:00Z",
         "Path": "node",
         "RestartCount": 0,
+        "SizeRw": 104857600,
+        "SizeRootFs": 1073741824,
         "State": {"Status": "running", "Running": True, "Pid": 4242, "Error": ""},
         "Config": {
             "Image": "ghcr.io/idx-vn/index-api:latest",
@@ -294,6 +296,23 @@ class OpsReadonlySecurityTests(unittest.TestCase):
         (cls.mock_root / "proc" / "meminfo").write_text(
             "MemTotal:        8192000 kB\nMemFree:         2048000 kB\n",
             encoding="utf-8",
+        )
+        (cls.mock_root / "proc" / "sys" / "net" / "ipv4").mkdir(parents=True)
+        (cls.mock_root / "proc" / "sys" / "net" / "core").mkdir(parents=True)
+        (cls.mock_root / "proc" / "sys" / "net" / "ipv4" / "tcp_congestion_control").write_text(
+            "cubic\n", encoding="utf-8"
+        )
+        (cls.mock_root / "proc" / "sys" / "net" / "ipv4" / "tcp_available_congestion_control").write_text(
+            "reno cubic bbr\n", encoding="utf-8"
+        )
+        (cls.mock_root / "proc" / "sys" / "net" / "core" / "default_qdisc").write_text(
+            "fq\n", encoding="utf-8"
+        )
+        (cls.mock_root / "proc" / "sys" / "net" / "core" / "somaxconn").write_text(
+            "4096\n", encoding="utf-8"
+        )
+        (cls.mock_root / "proc" / "sys" / "net" / "ipv4" / "tcp_max_syn_backlog").write_text(
+            "4096\n", encoding="utf-8"
         )
 
         secret_stripe = "sk_live_" + "51AbCdEfGhIjKlMnOpQrStUvWx"
@@ -573,6 +592,10 @@ class OpsReadonlySecurityTests(unittest.TestCase):
             overview_out = call_tool("ops__host_overview", {"host": "mock-prod"})
             self.assertIn("=== UPTIME ===", overview_out)
             self.assertIn("12345.67", overview_out)
+            self.assertIn("=== KERNEL NETWORK (sysctl) ===", overview_out)
+            self.assertIn("net.ipv4.tcp_congestion_control = cubic", overview_out)
+            self.assertIn("net.core.default_qdisc = fq", overview_out)
+            self.assertIn("net.core.somaxconn = 4096", overview_out)
 
             # 3. docker_ps
             ps_out = call_tool("ops__docker_ps", {"host": "mock-prod", "all": True})
@@ -603,6 +626,8 @@ class OpsReadonlySecurityTests(unittest.TestCase):
             self.assertNotIn("Env", inspect_json["Config"])
             self.assertNotIn("super" + "secret", inspect_out)
             self.assertNotIn("xyz_" + "jwt_value", inspect_out)
+            self.assertEqual(inspect_json["SizeRw"], 104857600)
+            self.assertEqual(inspect_json["SizeRootFs"], 1073741824)
 
             # 7. systemd_status
             systemd_out = call_tool("ops__systemd_status", {"host": "mock-prod", "unit": "caddy.service", "lines": 20})
@@ -768,6 +793,52 @@ class OpsReadonlySecurityTests(unittest.TestCase):
             self.assertNotIn(bearer_val, cleaned)
             self.assertNotIn("MHcCAQEEIPayloadSecretBody", cleaned)
 
+        # Verify cgroup v2 (inactive_file) & cgroup v1 (total_inactive_file / cache) memory calculation
+        v2_used, v2_limit, v2_pct = docker_helper._calc_memory_usage(
+            {
+                "usage": 8 * 1024 * 1024 * 1024,
+                "limit": 8 * 1024 * 1024 * 1024,
+                "stats": {"inactive_file": 6 * 1024 * 1024 * 1024},
+            }
+        )
+        self.assertEqual(v2_used, 2 * 1024 * 1024 * 1024)
+        self.assertEqual(v2_limit, 8 * 1024 * 1024 * 1024)
+        self.assertAlmostEqual(v2_pct, 25.0)
+
+        v1_used, _, v1_pct = docker_helper._calc_memory_usage(
+            {
+                "usage": 512 * 1024 * 1024,
+                "limit": 1024 * 1024 * 1024,
+                "stats": {"total_inactive_file": 128 * 1024 * 1024, "cache": 64 * 1024 * 1024},
+            }
+        )
+        self.assertEqual(v1_used, 384 * 1024 * 1024)
+        self.assertAlmostEqual(v1_pct, 37.5)
+
+        # Verify read_config distinguishes ACL PermissionError (126) from FileNotFoundError (1)
+        if os.geteuid() != 0:
+            locked_dir = self.mock_root / "www" / "wwwroot" / "site" / "locked-acl"
+            locked_dir.mkdir(parents=True, exist_ok=True)
+            locked_file = locked_dir / "vhost.conf"
+            locked_file.write_text("server {}\n", encoding="utf-8")
+            try:
+                locked_dir.chmod(0o000)
+                proc_read = self._run_gatekeeper(
+                    f"read_config {_b64url_json({'path': '/www/wwwroot/site/locked-acl/vhost.conf', 'mode': 'read'})}"
+                )
+                self.assertEqual(proc_read.returncode, 126)
+                self.assertIn("permission denied", proc_read.stderr.lower())
+
+                proc_tree = self._run_gatekeeper(
+                    f"read_config {_b64url_json({'path': '/www/wwwroot/site/locked-acl', 'mode': 'tree'})}"
+                )
+                self.assertEqual(proc_tree.returncode, 126)
+                self.assertIn("permission denied", proc_tree.stderr.lower())
+            finally:
+                locked_dir.chmod(0o755)
+                locked_file.unlink(missing_ok=True)
+                locked_dir.rmdir()
+
     def test_06_test_mode_ignored_whenever_ssh_connection_is_set(self) -> None:
         canary_dir = self.mock_root / "opt" / "canary-ssh-conn"
         canary_dir.mkdir(parents=True, exist_ok=True)
@@ -882,6 +953,42 @@ class OpsReadonlySecurityTests(unittest.TestCase):
             with self.subTest(script=str(script)):
                 proc = subprocess.run(["bash", "-n", str(script)], capture_output=True, text=True, timeout=10)
                 self.assertEqual(proc.returncode, 0, f"bash -n failed on {script}: {proc.stderr}")
+
+    def test_09_docker_argv_secret_scrubbing(self) -> None:
+        mod = _load_py_module("mcp_ro_docker_argv", DOCKER_HELPER_PY)
+
+        self.assertEqual(
+            mod.scrub_argv(["redis-server", "--requirepass", "s3cr3t-redis"]),
+            ["redis-server", "--requirepass", "[REDACTED]"],
+        )
+
+        inline_out = mod.scrub_argv(["--password=" + "topsecret", "sh", "-c", "redis-cli -a inlinepw ping"])
+        joined = " ".join(inline_out)
+        self.assertNotIn("topsecret", joined)
+        self.assertNotIn("inlinepw", joined)
+        self.assertIn("[REDACTED]", joined)
+
+        sanitized = mod._sanitize_inspect_item(
+            {
+                "Id": "1234567890",
+                "Name": "/redis",
+                "Created": "2026-12-06T00:00:00Z",
+                "Path": "/bin/sh?TOKEN=" + "pathsecret99",
+                "SizeRw": 1024,
+                "SizeRootFs": 2048,
+                "Config": {
+                    "Image": "redis:7",
+                    "Cmd": ["redis-server", "--requirepass", "cmdsecret88"],
+                    "Entrypoint": "sh -c 'app --api-key=entrysecret77'",
+                },
+            }
+        )
+        serialized = json.dumps(sanitized)
+        for leak in ("pathsecret99", "cmdsecret88", "entrysecret77"):
+            self.assertNotIn(leak, serialized)
+        self.assertEqual(sanitized["SizeRw"], 1024)
+        self.assertEqual(sanitized["SizeRootFs"], 2048)
+        self.assertEqual(sanitized["Config"]["Cmd"], ["redis-server", "--requirepass", "[REDACTED]"])
 
 
 if __name__ == "__main__":

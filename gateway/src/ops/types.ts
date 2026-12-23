@@ -9,6 +9,7 @@ export interface OpsHostConfig {
   port?: number;
   user: string;
   identityFile: string;
+  socks5Proxy?: string;
   description?: string;
   enabled: boolean;
 }
@@ -26,6 +27,7 @@ export interface OpsHostSummary {
   user: string;
   identityFile: string;
   identityFileExists: boolean;
+  socks5Proxy?: string;
   description?: string;
   enabled: boolean;
 }

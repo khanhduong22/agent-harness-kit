@@ -325,6 +325,12 @@ function useToggleTask() {
 - `references/accessibility-checklist.md` — WCAG 2.1 Level AA contrast matrix, keyboard focus lifecycle, semantic ARIA checklist, and severity-ranked accessibility review template.
 - `scripts/audit_design_system.py` — Deterministic Python CLI scanner for token naming, hardcoded hex/pixel bypasses, 7-state component matrix, Anti-AI-Slop tells, and WCAG 2.1 AA static checks.
 
+## Internationalization (Multi-Locale Apps)
+
+When the app ships more than one locale:
+- Every new user-visible string goes through the i18n library and gets a key in **every** locale file; if a diff touches one locale file, update all of them so missing keys never render as raw keys or wrong-language fallbacks.
+- Navigate through the i18n library's locale-aware wrappers (e.g., `Link`, `redirect`, and `useRouter` from `next-intl`'s `createNavigation`), never the framework's raw router, which drops the locale prefix.
+
 ## Common Rationalizations
 
 | Rationalization | Reality |

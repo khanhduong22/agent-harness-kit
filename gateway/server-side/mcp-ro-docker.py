@@ -94,6 +94,46 @@ def scrub_secrets(text: str) -> str:
     return text
 
 
+# Secrets passed on a command line as a separate argument ("--requirepass", "<value>") or
+# inline ("--password=<value>", "sh -c 'redis-server --requirepass <value>'") are not caught
+# by KEY=value scrubbing, so argv gets its own pass before it is returned.
+_SECRET_FLAG_NAMES = (
+    r"requirepass|masterauth|pass(?:word|wd)?|secret|token|api[-_]?key|access[-_]?key"
+    r"|secret[-_]?key|auth(?:[-_]?token)?|credentials?|private[-_]?key"
+)
+_SECRET_FLAG_RE = re.compile(rf"^--?(?:{_SECRET_FLAG_NAMES})$", re.IGNORECASE)
+_SECRET_FLAG_EQ_RE = re.compile(rf"^(--?(?:{_SECRET_FLAG_NAMES})=)(.+)$", re.IGNORECASE)
+_INLINE_SECRET_FLAG_RE = re.compile(
+    rf"(?i)((?:^|\s)--?(?:{_SECRET_FLAG_NAMES})(?:\s+|=))(\"[^\"]*\"|'[^']*'|[^\s\"']+)"
+)
+_REDIS_CLI_AUTH_RE = re.compile(r"(\bredis-cli\b[^|;&\n]*?\s-a\s+)(\"[^\"]*\"|'[^']*'|\S+)")
+
+
+def scrub_argv(values: list[Any]) -> list[str]:
+    out: list[str] = []
+    redact_next = False
+    previous = ""
+    for raw in values:
+        item = str(raw)
+        if redact_next:
+            out.append("[REDACTED]")
+            redact_next = False
+            previous = item
+            continue
+        match = _SECRET_FLAG_EQ_RE.match(item)
+        if match:
+            out.append(match.group(1) + "[REDACTED]")
+        elif _SECRET_FLAG_RE.match(item) or (item == "-a" and previous.endswith("redis-cli")):
+            out.append(item)
+            redact_next = True
+        else:
+            inline = _INLINE_SECRET_FLAG_RE.sub(r"\1[REDACTED]", item)
+            inline = _REDIS_CLI_AUTH_RE.sub(r"\1[REDACTED]", inline)
+            out.append(scrub_secrets(inline))
+        previous = item
+    return out
+
+
 def is_test_mode() -> bool:
     return (
         os.geteuid() != 0
@@ -304,17 +344,21 @@ def _sanitize_inspect_item(item: dict[str, Any]) -> dict[str, Any]:
 
     cmd_val = cfg.get("Cmd")
     if isinstance(cmd_val, list):
-        cmd_val = [scrub_secrets(str(x)) for x in cmd_val]
+        cmd_val = scrub_argv(cmd_val)
+    elif isinstance(cmd_val, str):
+        cmd_val = scrub_argv([cmd_val])[0]
 
     entry_val = cfg.get("Entrypoint")
     if isinstance(entry_val, list):
-        entry_val = [scrub_secrets(str(x)) for x in entry_val]
+        entry_val = scrub_argv(entry_val)
+    elif isinstance(entry_val, str):
+        entry_val = scrub_argv([entry_val])[0]
 
-    return {
+    result: dict[str, Any] = {
         "Id": item.get("Id"),
         "Name": item.get("Name"),
         "Created": item.get("Created"),
-        "Path": item.get("Path"),
+        "Path": scrub_secrets(str(item.get("Path"))) if item.get("Path") is not None else None,
         "State": state_clean,
         "RestartCount": item.get("RestartCount"),
         "Config": {
@@ -333,6 +377,25 @@ def _sanitize_inspect_item(item: dict[str, Any]) -> dict[str, Any]:
             "Networks": nets,
         },
     }
+    if "SizeRw" in item:
+        result["SizeRw"] = item["SizeRw"]
+    if "SizeRootFs" in item:
+        result["SizeRootFs"] = item["SizeRootFs"]
+    return result
+
+
+def _calc_memory_usage(mem_stats: dict[str, Any]) -> tuple[float, float, float]:
+    """Compute container memory used, limit, and percentage matching Docker CLI (cgroup v1 & v2)."""
+    mem_usage = float(mem_stats.get("usage", 0))
+    stats_map = mem_stats.get("stats") or {}
+    if "inactive_file" in stats_map:
+        cache = float(stats_map.get("inactive_file", 0))
+    else:
+        cache = float(stats_map.get("total_inactive_file", stats_map.get("cache", 0)))
+    mem_used = max(0.0, mem_usage - cache)
+    mem_limit = float(mem_stats.get("limit", 0))
+    mem_pct = (mem_used / mem_limit) * 100.0 if mem_limit > 0 else 0.0
+    return mem_used, mem_limit, mem_pct
 
 
 def _format_ports(ports: list[dict[str, Any]]) -> str:
@@ -376,7 +439,7 @@ def _run_via_socket(socket_path: str, subcmd: str, params: dict[str, Any]) -> in
         container = validate_container(params.get("container"), required=True)
         assert container is not None
         quoted = urllib.parse.quote(container, safe="")
-        status, body = docker_api_get(socket_path, f"/containers/{quoted}/json")
+        status, body = docker_api_get(socket_path, f"/containers/{quoted}/json?size=true")
         if status >= 400:
             return fail(body.decode("utf-8", errors="replace").strip())
         raw_item = json.loads(body.decode("utf-8"))
@@ -447,12 +510,7 @@ def _run_via_socket(socket_path: str, subcmd: str, params: dict[str, Any]) -> in
             ) or 1
             cpu_pct = (cpu_delta / sys_delta) * online_cpus * 100.0 if sys_delta > 0 and cpu_delta > 0 else 0.0
 
-            mem_stats = data.get("memory_stats") or {}
-            mem_usage = float(mem_stats.get("usage", 0))
-            cache = float((mem_stats.get("stats") or {}).get("cache", 0))
-            mem_used = max(0.0, mem_usage - cache)
-            mem_limit = float(mem_stats.get("limit", 0))
-            mem_pct = (mem_used / mem_limit) * 100.0 if mem_limit > 0 else 0.0
+            mem_used, mem_limit, mem_pct = _calc_memory_usage(data.get("memory_stats") or {})
 
             rx_bytes = sum(float(v.get("rx_bytes", 0)) for v in (data.get("networks") or {}).values())
             tx_bytes = sum(float(v.get("tx_bytes", 0)) for v in (data.get("networks") or {}).values())
@@ -540,7 +598,7 @@ def _run_via_cli(subcmd: str, params: dict[str, Any]) -> int:
     if subcmd == "inspect":
         container = validate_container(params.get("container"), required=True)
         assert container is not None
-        cmd = [docker_bin, "inspect", "--type=container", container]
+        cmd = [docker_bin, "inspect", "--size", "--type=container", container]
         proc = subprocess.run(cmd, shell=False, capture_output=True, text=True, timeout=CMD_TIMEOUT_SECONDS)
         if proc.returncode != 0:
             return fail(proc.stderr.strip() or f"docker inspect failed ({proc.returncode})", proc.returncode or 1)

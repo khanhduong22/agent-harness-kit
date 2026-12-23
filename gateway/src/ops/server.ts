@@ -10,7 +10,7 @@ import {
   type Tool,
 } from "@modelcontextprotocol/sdk/types.js";
 
-import { redactSecrets, validateReadConfigPath } from "./redact.js";
+import { ALLOWED_CONFIG_ROOTS, redactSecrets, validateReadConfigPath } from "./redact.js";
 import { HOST_ID_RE, listConfiguredHosts, runRemoteOpsAction } from "./ssh.js";
 import type { OpsAction } from "./types.js";
 
@@ -38,7 +38,8 @@ export const OPS_TOOLS: Tool[] = [
   },
   {
     name: "host_overview",
-    description: "Inspect uptime, load, memory, disk usage, listening sockets, top processes, and recent kernel OOM events on a host.",
+    description:
+      "Inspect uptime, load, memory, disk usage, kernel TCP/network sysctls (congestion control, qdisc, somaxconn), listening sockets, top processes, and recent kernel OOM events on a host.",
     inputSchema: {
       type: "object",
       properties: {
@@ -93,7 +94,8 @@ export const OPS_TOOLS: Tool[] = [
   },
   {
     name: "docker_inspect",
-    description: "Inspect a container's sanitized metadata (state, image, mounts, networks, limits, env var names only).",
+    description:
+      "Inspect a container's sanitized metadata (state, image, mounts, networks, limits, writable layer size SizeRw/SizeRootFs, env var names only).",
     inputSchema: {
       type: "object",
       properties: {
@@ -145,7 +147,7 @@ export const OPS_TOOLS: Tool[] = [
   {
     name: "read_config",
     description:
-      "Read a non-secret config file or list a directory tree under allowlisted infra roots (/opt/, /etc/caddy/, /etc/nginx/, /etc/systemd/system/, /www/wwwroot/).",
+      `Read a non-secret config file or list a directory tree under allowlisted infra roots (${ALLOWED_CONFIG_ROOTS.join(", ")}).`,
     inputSchema: {
       type: "object",
       properties: {

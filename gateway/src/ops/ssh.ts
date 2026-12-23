@@ -18,8 +18,24 @@ import type { OpsAction, OpsHostConfig, OpsHostSummary, OpsHostsFile, SshExecuti
 const execFileAsync = promisify(execFile);
 
 export const HOST_ID_RE = /^[a-z0-9][a-z0-9_-]{0,62}$/;
+const SOCKS5_PROXY_RE = /^(127\.0\.0\.1|localhost|\[::1\]):([1-9]\d{0,4})$/;
 const SSH_TIMEOUT_MS = 15_000;
 const SSH_MAX_BUFFER_BYTES = 2 * 1024 * 1024;
+
+function validateSocks5Proxy(value: unknown, context: string): string {
+  if (typeof value !== "string") {
+    throw new Error(`${context} has non-string "socks5Proxy"`);
+  }
+  const match = SOCKS5_PROXY_RE.exec(value);
+  if (!match) {
+    throw new Error(`${context} has invalid "socks5Proxy" (must be loopback host:port such as 127.0.0.1:1055)`);
+  }
+  const port = Number(match[2]);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`${context} has invalid "socks5Proxy" port`);
+  }
+  return value;
+}
 
 export function getHostsConfigPath(): string {
   return process.env["OPS_HOSTS_CONFIG"] || join(homedir(), ".config/kido-mcp-gateway/ops-hosts.json");
@@ -43,7 +59,7 @@ function validateHostEntry(hostId: string, raw: unknown): OpsHostConfig {
   if (!isPlainObject(raw)) {
     throw new Error(`host ${hostId} entry must be an object`);
   }
-  const { fleet, tier, hostname, port, user, identityFile, description, enabled } = raw;
+  const { fleet, tier, hostname, port, user, identityFile, socks5Proxy, description, enabled } = raw;
   if (typeof fleet !== "string" || fleet.length === 0) {
     throw new Error(`host ${hostId} is missing string field "fleet"`);
   }
@@ -62,6 +78,8 @@ function validateHostEntry(hostId: string, raw: unknown): OpsHostConfig {
   if (typeof identityFile !== "string" || identityFile.length === 0) {
     throw new Error(`host ${hostId} is missing string field "identityFile"`);
   }
+  const validatedSocks5Proxy =
+    socks5Proxy !== undefined ? validateSocks5Proxy(socks5Proxy, `host ${hostId}`) : undefined;
   if (description !== undefined && typeof description !== "string") {
     throw new Error(`host ${hostId} has non-string "description"`);
   }
@@ -75,6 +93,7 @@ function validateHostEntry(hostId: string, raw: unknown): OpsHostConfig {
     ...(port !== undefined ? { port } : {}),
     user,
     identityFile,
+    ...(validatedSocks5Proxy !== undefined ? { socks5Proxy: validatedSocks5Proxy } : {}),
     ...(description !== undefined ? { description } : {}),
     enabled,
   };
@@ -139,6 +158,7 @@ export async function listConfiguredHosts(): Promise<OpsHostSummary[]> {
         user: cfg.user,
         identityFile: cfg.identityFile,
         identityFileExists: await fileExists(expandedIdentity),
+        ...(cfg.socks5Proxy !== undefined ? { socks5Proxy: cfg.socks5Proxy } : {}),
         ...(cfg.description !== undefined ? { description: cfg.description } : {}),
         enabled: cfg.enabled,
       };
@@ -154,6 +174,16 @@ export function buildSshArgs(
   const port = hostConfig.port ?? 22;
   const expandedIdentityFile = expandTildePath(hostConfig.identityFile);
   const payloadBase64Url = Buffer.from(JSON.stringify(params), "utf8").toString("base64url");
+  const validatedProxy =
+    hostConfig.socks5Proxy !== undefined
+      ? validateSocks5Proxy(hostConfig.socks5Proxy, `host ${hostConfig.hostname}`)
+      : undefined;
+  const proxyArgs = validatedProxy
+    ? [
+        "-o",
+        `ProxyCommand=/usr/bin/nc -X 5 -x ${validatedProxy.startsWith("[") ? `'${validatedProxy}'` : validatedProxy} %h %p`,
+      ]
+    : [];
 
   return [
     "-T",
@@ -173,6 +203,7 @@ export function buildSshArgs(
     "PermitLocalCommand=no",
     "-o",
     "ConnectTimeout=8",
+    ...proxyArgs,
     "-p",
     String(port),
     "-l",

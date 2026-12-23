@@ -27,6 +27,7 @@
       "port": 2222,
       "user": "mcp_ro",
       "identityFile": "${HOME}/.ssh/id_ed25519_mcp_ro",
+      "socks5Proxy": "127.0.0.1:1055",
       "description": "Co-located dev/staging node",
       "enabled": false
     }

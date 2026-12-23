@@ -28,3 +28,11 @@ If implementing a task reveals a bug, gap, or missing scenario the plan didn't a
 ## `/build auto`
 
 Only run the entire remaining checklist through to `/test` without stopping for per-phase approval when the user explicitly asked for autonomous execution (`/build auto`, "chạy hết đến phase cuối", "tự động làm từ A đến Z", or equivalent). Otherwise stop after `/build` for confirmation before `/test`.
+
+### Budgets and stop conditions
+
+Autonomy is bounded. An autonomous run keeps two independent budgets: a failed gate never uses a build attempt, and a failed build never uses a rework round. Projects may tune these defaults in their own instructions.
+
+- **Review or gate rework: at most 2 rounds per stage.** If a gated output (plan, implementation, or test suite) still fails after its second rework, stop.
+- **Build, deploy, or test-environment attempts: at most 5 in total**, counted across the whole run, not per step.
+- **When either budget runs out, stop and report instead of continuing.** State which stage or command failed, the surviving findings or last error output, how many attempts were used, and what each attempt changed.

@@ -18,7 +18,8 @@ import type { GatewayConfig } from "../src/config.js";
 import { createGateway } from "../src/gateway.js";
 import { redactSecrets, validateReadConfigPath } from "../src/ops/redact.js";
 import { createOpsServer } from "../src/ops/server.js";
-import { expandTildePath } from "../src/ops/ssh.js";
+import { buildSshArgs, expandTildePath, loadHostsConfig } from "../src/ops/ssh.js";
+import type { OpsHostConfig } from "../src/ops/types.js";
 import { resolveEnvReferences } from "../src/upstream.js";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -326,6 +327,15 @@ process.stdout.write(
         "systemd_status",
       ].sort(),
     );
+
+    const readConfigTool = listed.tools.find((t) => t.name === "read_config");
+    assert.ok(readConfigTool?.description);
+    for (const root of ["/www/server/nginx/", "/www/server/panel/vhost/nginx/", "/www/wwwlogs/"]) {
+      assert.ok(
+        readConfigTool.description.includes(root),
+        `read_config description should mention ${root}`,
+      );
+    }
   });
 
   it("expands tilde and ${HOME} in identityFile paths", () => {
@@ -515,6 +525,102 @@ process.stdout.write(
       beforeCount,
       "SSH must never be spawned for rejected requests",
     );
+  });
+});
+
+describe("ops socks5Proxy validation and SSH args", () => {
+  const baseHost: OpsHostConfig = {
+    fleet: "kido-infra",
+    tier: "homelab",
+    hostname: "100.105.0.60",
+    port: 2224,
+    user: "mcp_ro",
+    identityFile: "~/.ssh/id_ed25519_mcp_ro",
+    enabled: true,
+  };
+
+  it("omits ProxyCommand when socks5Proxy is undefined", () => {
+    const argv = buildSshArgs(baseHost, "docker_ps", { name_filter: "badminton" });
+    assert.ok(!argv.some((arg) => arg.startsWith("ProxyCommand=")));
+  });
+
+  it("adds ProxyCommand for valid loopback IPv4 and localhost socks5Proxy", () => {
+    for (const proxy of ["127.0.0.1:1055", "localhost:1055"]) {
+      const argv = buildSshArgs({ ...baseHost, socks5Proxy: proxy }, "host_overview", {});
+      const connectTimeoutIdx = argv.indexOf("ConnectTimeout=8");
+      const portFlagIdx = argv.indexOf("-p");
+      assert.equal(argv[connectTimeoutIdx + 1], "-o");
+      assert.equal(argv[connectTimeoutIdx + 2], `ProxyCommand=/usr/bin/nc -X 5 -x ${proxy} %h %p`);
+      assert.equal(connectTimeoutIdx + 3, portFlagIdx);
+    }
+  });
+
+  it("single-quotes IPv6 loopback socks5Proxy in ProxyCommand", () => {
+    const argv = buildSshArgs({ ...baseHost, socks5Proxy: "[::1]:1055" }, "host_overview", {});
+    assert.ok(argv.includes("ProxyCommand=/usr/bin/nc -X 5 -x '[::1]:1055' %h %p"));
+  });
+
+  it("rejects unsafe or non-loopback socks5Proxy values in loadHostsConfig and buildSshArgs", async () => {
+    const badProxies = [
+      "10.0.0.1:1055",
+      "proxy.example.com:1055",
+      "0.0.0.0:1055",
+      "127.0.0.1:0",
+      "127.0.0.1:65536",
+      "127.0.0.1:00105",
+      "127.0.0.1",
+      "127.0.0.1:1055;id",
+      "127.0.0.1:1055 $(whoami)",
+      "127.0.0.1:1055`id`",
+      "127.0.0.1:1055 -e /bin/sh",
+    ];
+
+    for (const bad of badProxies) {
+      assert.throws(
+        () => buildSshArgs({ ...baseHost, socks5Proxy: bad }, "host_overview", {}),
+        /invalid "socks5Proxy"/,
+        `expected buildSshArgs to reject ${bad}`,
+      );
+    }
+
+    const tmpDir = await mkdtemp(join(tmpdir(), "kido-ops-socks-"));
+    const cfgPath = join(tmpDir, "ops-hosts.json");
+    const prevHostsConfig = process.env["OPS_HOSTS_CONFIG"];
+    process.env["OPS_HOSTS_CONFIG"] = cfgPath;
+    try {
+      for (const bad of [...badProxies, 1055]) {
+        await writeFile(
+          cfgPath,
+          JSON.stringify({
+            hosts: {
+              asus_wsl: { ...baseHost, socks5Proxy: bad },
+            },
+          }),
+          "utf8",
+        );
+        await assert.rejects(
+          () => loadHostsConfig(),
+          /socks5Proxy/,
+          `expected loadHostsConfig to reject ${String(bad)}`,
+        );
+      }
+
+      await writeFile(
+        cfgPath,
+        JSON.stringify({
+          hosts: {
+            asus_wsl: { ...baseHost, socks5Proxy: "127.0.0.1:1055" },
+          },
+        }),
+        "utf8",
+      );
+      const loaded = await loadHostsConfig();
+      assert.equal(loaded["asus_wsl"]?.socks5Proxy, "127.0.0.1:1055");
+    } finally {
+      if (prevHostsConfig === undefined) delete process.env["OPS_HOSTS_CONFIG"];
+      else process.env["OPS_HOSTS_CONFIG"] = prevHostsConfig;
+      await rm(tmpDir, { recursive: true, force: true });
+    }
   });
 });
 

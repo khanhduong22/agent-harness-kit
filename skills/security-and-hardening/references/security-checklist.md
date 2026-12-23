@@ -16,3 +16,21 @@ Companion reference for `security-and-hardening`.
 - [ ] Zero hardcoded API keys, tokens, credentials, or internal IPs in source code, tests, or client bundles (`NEXT_PUBLIC_*` / `VITE_*`).
 - [ ] API responses exclude sensitive columns (`passwordHash`, internal tokens, PII) via explicit DTOs or `select` projections.
 - [ ] Error handlers return generic safe messages to clients without leaking stack traces or SQL constraint details.
+
+## 4. Runnable Static Checks
+
+Run these checks over the changed source directory (`src` here), not the repository root, so dependencies and build artifacts stay out:
+
+```bash
+# Raw HTML sinks (XSS)
+grep -rnE --exclude-dir=node_modules 'dangerouslySetInnerHTML|v-html|\.(inner|outer)HTML[[:space:]]*=|insertAdjacentHTML' src
+# Dynamic code execution
+grep -rnE --exclude-dir=node_modules '(^|[^[:alnum:]_.])eval\(|new Function\(' src
+# Credentials in browser storage
+grep -rniE --exclude-dir=node_modules '(local|session)Storage.*(token|jwt|auth|bearer)' src
+# Hardcoded secrets, and secrets behind client-exposed env prefixes (bundled wherever referenced)
+grep -rniE --exclude-dir=node_modules "(api[_-]?key|secret|passw(or)?d|token)[a-z0-9_]*[\"']?[[:space:]]*[:=][[:space:]]*[\"'][^\"']{8,}" src
+grep -rnE --exclude-dir=node_modules '(NEXT_PUBLIC|VITE|REACT_APP|EXPO_PUBLIC)_[A-Z0-9_]*(SECRET|PASSWORD|PRIVATE_KEY|TOKEN)' src
+```
+
+Read each exit code: **`1` (no match) is a pass**, `0` means hits to triage, and `2` means the check did not run (e.g., wrong path) — report exit `2` as `UNVERIFIED`, never passing. Capture exit codes without piping to `wc -l` (`grep ... src > hits.txt; echo "exit=$?"`), because after a pipe `$?` reflects `wc`. Triage hits for benign test fixtures or non-secret keys like `authReturnUrl`.

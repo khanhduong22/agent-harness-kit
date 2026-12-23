@@ -18,6 +18,7 @@ import os
 import posixpath
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import syslog
@@ -283,6 +284,19 @@ def action_host_overview(params: dict[str, Any]) -> tuple[int, str]:
     else:
         df_out = "(unavailable: df not installed)"
     sections.append("=== DISK (df) ===\n" + df_out)
+
+    sysctl_pairs = (
+        ("net.ipv4.tcp_congestion_control", "/proc/sys/net/ipv4/tcp_congestion_control"),
+        ("net.ipv4.tcp_available_congestion_control", "/proc/sys/net/ipv4/tcp_available_congestion_control"),
+        ("net.core.default_qdisc", "/proc/sys/net/core/default_qdisc"),
+        ("net.core.somaxconn", "/proc/sys/net/core/somaxconn"),
+        ("net.ipv4.tcp_max_syn_backlog", "/proc/sys/net/ipv4/tcp_max_syn_backlog"),
+    )
+    sysctl_lines = [
+        f"{key} = {_read_proc_file(root_prefix, proc_path)}"
+        for key, proc_path in sysctl_pairs
+    ]
+    sections.append("=== KERNEL NETWORK (sysctl) ===\n" + "\n".join(sysctl_lines))
 
     sections.append("=== LISTENING SOCKETS (ss -tuln) ===\n" + run_cmd_optional(["ss", "-tuln"]))
 
@@ -570,16 +584,30 @@ def action_read_config(params: dict[str, Any]) -> tuple[int, str]:
     if err:
         return 126, err
 
+    try:
+        st = os.stat(real)
+    except PermissionError:
+        return (
+            126,
+            f"DENIED: permission denied accessing {normalized} (re-run setup-mcp-readonly.sh to apply read-only ACLs)",
+        )
+    except FileNotFoundError:
+        return 1, f"{'file' if mode == 'read' else 'directory'} not found: {normalized}"
+
     if mode == "read":
-        if not os.path.exists(real):
-            return 1, f"file not found: {normalized}"
-        if not os.path.isfile(real):
+        if not stat.S_ISREG(st.st_mode):
             return 2, f"DENIED: target is not a regular file: {normalized}"
-        size = os.path.getsize(real)
+        size = st.st_size
         if size > MAX_READ_FILE_BYTES:
             return 2, f"DENIED: file exceeds {MAX_READ_FILE_BYTES} bytes ({size} bytes)"
-        with open(real, "rb") as fh:
-            raw_bytes = fh.read(MAX_READ_FILE_BYTES + 1)
+        try:
+            with open(real, "rb") as fh:
+                raw_bytes = fh.read(MAX_READ_FILE_BYTES + 1)
+        except PermissionError:
+            return (
+                126,
+                f"DENIED: permission denied accessing {normalized} (re-run setup-mcp-readonly.sh to apply read-only ACLs)",
+            )
         if len(raw_bytes) > MAX_READ_FILE_BYTES:
             return 2, f"DENIED: file exceeds {MAX_READ_FILE_BYTES} bytes"
         try:
@@ -589,10 +617,15 @@ def action_read_config(params: dict[str, Any]) -> tuple[int, str]:
         return 0, text
 
     # mode == "tree"
-    if not os.path.exists(real):
-        return 1, f"directory not found: {normalized}"
-    if not os.path.isdir(real):
+    if not stat.S_ISDIR(st.st_mode):
         return 2, f"DENIED: target is not a directory: {normalized}"
+    try:
+        os.listdir(real)
+    except PermissionError:
+        return (
+            126,
+            f"DENIED: permission denied listing {normalized} (re-run setup-mcp-readonly.sh to apply read-only ACLs)",
+        )
 
     entries: list[str] = []
     truncated = False
