@@ -60,3 +60,4 @@ Headless subagents do not share the Master Agent's in-memory conversation state.
 
 1. **Contract Parity Check**: Verify backend response envelopes (`{ data, meta }`) match frontend TypeScript types/schemas and confirm unit/integration builds pass across all touched worktrees (`bun test`, `bun run test:postman`, `tsc --noEmit`, `bun run build`).
 2. **Fullstack Browser E2E Gate**: Where UI or UI-impacting backend behavior changed, run recorded Playwright E2E verification against the live stack per [`playwright-e2e-testing`](../playwright-e2e-testing/SKILL.md) (`npx playwright test`, upload recording via `./scripts/upload-e2e-video.sh`, and embed the shareable URL in the consolidated handover).
+3. **Post-Merge Cleanup**: Never remove a worktree on `git push`. After PRs merge, run `python3 <agent-harness-kit>/scripts/worktree-gc.py --apply --prune-branches --fetch` (or install the daily LaunchAgent via `--install-launchd --scan-parent <workspace>`).

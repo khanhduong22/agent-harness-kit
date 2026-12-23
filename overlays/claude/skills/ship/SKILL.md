@@ -55,3 +55,7 @@ Skip this step only if `pr-review-loop` isn't installed in this deployment (a wo
 ## 8. Never take these actions without the user's go-ahead in this conversation
 
 Deleting branches (local or remote) that aren't scratch branches you created this session, closing other PRs, or force-pushing to a branch with review activity from someone other than you. Offer these as follow-ups instead of doing them silently.
+
+## 9. Post-merge worktree cleanup (never on `git push`)
+
+Do **not** delete the worktree when pushing — CI fixes and PR review rework still need it. After PRs are merged, clean up stale worktrees and merged local branches safely with `scripts/worktree-gc.py` (dry-run by default; `--apply --prune-branches --fetch` removes only clean or symlink-only worktrees whose HEAD is an ancestor of `origin/{develop,staging,production,main}` or matches a merged PR's exact `headRefOid`, keeping open PRs, locked worktrees, and active processes untouched).
