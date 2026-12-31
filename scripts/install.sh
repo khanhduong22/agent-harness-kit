@@ -357,8 +357,9 @@ prune_orphan_skills() {
     [[ -L "$entry" ]] || continue
     target="$(readlink "$entry")"
     case "$target" in
+      # Overlays first: an overlay skill's path also contains /skills/.
+      */overlays/*/skills/*) target_kit_dir="${target%/overlays/*}" ;;
       */skills/*) target_kit_dir="${target%/skills/*}" ;;
-      */overlays/*) target_kit_dir="${target%/overlays/*}" ;;
       */plugins/*) target_kit_dir="${target%/plugins/*}" ;;
       *) continue ;;
     esac

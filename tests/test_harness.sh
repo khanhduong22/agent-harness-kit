@@ -616,4 +616,35 @@ assert "rollback removed installed plugin symlink" \
 
 printf 'Passed: Antigravity Plugin Installation & Rollback\n'
 
+printf '=== Test 17: Orphaned Skill Link Pruning ===\n'
+prune_home="$test_root/prune-home"
+prune_skills="$prune_home/.claude/skills"
+/bin/mkdir -p "$prune_skills"
+# Links left behind by skills that were since renamed or deleted in this kit.
+/bin/ln -s "$kit_root/skills/removed-core-skill" "$prune_skills/removed-core-skill"
+/bin/ln -s "$kit_root/overlays/claude/skills/removed-overlay-skill" "$prune_skills/removed-overlay-skill"
+# Dangling links this kit did not create.
+/bin/ln -s "$test_root/other-kit/skills/foreign-skill" "$prune_skills/foreign-skill"
+/bin/ln -s "$test_root/other-kit/overlays/claude/skills/foreign-overlay-skill" "$prune_skills/foreign-overlay-skill"
+
+AGENT_HARNESS_HOME="$prune_home" "$kit_root/scripts/install.sh" --targets claude --dry-run >/dev/null
+assert "dry run leaves an orphaned overlay skill link in place" \
+  test -L "$prune_skills/removed-overlay-skill"
+
+AGENT_HARNESS_HOME="$prune_home" "$kit_root/scripts/install.sh" --targets claude >/dev/null
+assert "install prunes the link of a removed core skill" \
+  test ! -L "$prune_skills/removed-core-skill"
+assert "install prunes the link of a removed overlay skill" \
+  test ! -L "$prune_skills/removed-overlay-skill"
+assert "install keeps a dangling skill link from another kit" \
+  test -L "$prune_skills/foreign-skill"
+assert "install keeps a dangling overlay skill link from another kit" \
+  test -L "$prune_skills/foreign-overlay-skill"
+for overlay_skill in "$kit_root"/overlays/claude/skills/*/; do
+  assert "install keeps the live overlay skill $(basename "$overlay_skill")" \
+    test -f "$prune_skills/$(basename "$overlay_skill")/SKILL.md"
+done
+
+printf 'Passed: Orphaned Skill Link Pruning\n'
+
 printf '\nALL HARNESS BEHAVIORAL TESTS PASSED SUCCESSFULLY!\n'
