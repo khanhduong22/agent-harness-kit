@@ -1,6 +1,6 @@
 ---
 name: skill-harvester
-description: Discover, security-audit, deduplicate, and absorb high-star GitHub AI agent skills (top 500–2,000+ repos via star-band sharding) into agent-harness-kit with zero context bloat. Triggers on '/harvest-skills', 'skill harvester', 'bợ skill', or 'scan github skills'.
+description: Triggers on '/harvest-skills', 'skill harvester', 'bợ skill', or 'scan github skills'. Discover, security-audit, deduplicate, and absorb high-star GitHub AI agent skills (top 500–2,000+ repos via star-band sharding) into agent-harness-kit with zero context bloat.
 ---
 
 # GitHub Skill Harvester (`skill-harvester`)

@@ -10,7 +10,7 @@ TBD - created by archiving change add-pr-review-loop. Update Purpose after archi
 #### Scenario: Multiple PRs are open in the same repo
 
 - **GIVEN** more than one PR is open in the target repository
-- **WHEN** `ship` spawns `pr-review-loop` after creating a PR
+- **WHEN** `ship-pr` spawns `pr-review-loop` after creating a PR
 - **THEN** the reviewer reviews exactly the PR whose URL was passed to it
 - **AND** it performs no lookup of "which PR is current" on its own
 
@@ -20,20 +20,20 @@ TBD - created by archiving change add-pr-review-loop. Update Purpose after archi
 
 #### Scenario: A post-ship review is spawned automatically
 
-- **GIVEN** `ship` has just created a PR and spawns `pr-review-loop`
+- **GIVEN** `ship-pr` has just created a PR and spawns `pr-review-loop`
 - **WHEN** the reviewer invokes `code-review`
 - **THEN** it runs at `high` effort
 - **AND** no code path in the skill can select `ultra`
 
 ### Requirement: The review SHALL run in the background and SHALL NOT gate ship completion
 
-`ship` SHALL spawn `pr-review-loop` as a background task and SHALL NOT wait for it to finish before reporting completion. The PR has already been created by the time review is spawned; the review is advisory only.
+`ship-pr` SHALL spawn `pr-review-loop` as a background task and SHALL NOT wait for it to finish before reporting completion. The PR has already been created by the time review is spawned; the review is advisory only.
 
 #### Scenario: Ship completes before the review finishes
 
-- **GIVEN** `ship`'s PR-creation step has succeeded
+- **GIVEN** `ship-pr`'s PR-creation step has succeeded
 - **WHEN** `pr-review-loop` is spawned
-- **THEN** `ship` reports the task as shipped without waiting for the review's findings
+- **THEN** `ship-pr` reports the task as shipped without waiting for the review's findings
 - **AND** the review continues independently, reporting findings whenever it completes
 
 ### Requirement: Findings SHALL be gated by severity before being surfaced
@@ -51,9 +51,9 @@ Findings SHALL be split into Important (would break behavior, leak data, or brea
 
 `pr-review-loop` SHALL NOT post inline comments to the PR unless explicitly invoked with `comment=true`.
 
-#### Scenario: `ship` spawns the reviewer without specifying `comment`
+#### Scenario: `ship-pr` spawns the reviewer without specifying `comment`
 
-- **GIVEN** `ship` calls `pr-review-loop` with only `pr_url` and `repo`
+- **GIVEN** `ship-pr` calls `pr-review-loop` with only `pr_url` and `repo`
 - **WHEN** the reviewer completes
 - **THEN** no comment is posted to the PR
 - **AND** findings are reported to the session and via the kit's Slack notification path instead

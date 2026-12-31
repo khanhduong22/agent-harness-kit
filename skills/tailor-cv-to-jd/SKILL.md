@@ -1,6 +1,6 @@
 ---
 name: tailor-cv-to-jd
-description: End-to-end JD-to-CV tailoring with an autonomous /goal adversarial Bar-Raiser review loop, interview-defense truthfulness audit, strict 2-page A4 layout density verification, and native ATS-parseable Vector PDF generation. Use whenever the user shares a Job Description (JD), target role, or company and wants a ready-to-submit tailored CV (.md + final Vector .pdf).
+description: Use whenever the user shares a Job Description (JD), target role, or company and wants a ready-to-submit tailored CV (.md + final Vector .pdf). End-to-end JD-to-CV tailoring with an autonomous /goal adversarial Bar-Raiser review loop, interview-defense truthfulness audit, strict 2-page A4 layout density verification, and native ATS-parseable Vector PDF generation.
 ---
 
 # Tailor CV to Job Description & Autonomous `/goal` Adversarial Convergence Loop

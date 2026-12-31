@@ -1,6 +1,6 @@
 ---
 name: ui-ux-pro-max
-description: "UI/UX design intelligence, Emil Kowalski motion craft & animation review, and 200Lab micro-interaction specs (79 styles, 192 palettes, 74 font pairings, 119 UX guidelines, 18 motion patterns, 25 chart types, 22 stacks). Use when designing, building, reviewing, or fixing interfaces, components, palettes, typography, micro-interactions, animations, or responsive layouts."
+description: "Use when designing, building, reviewing, or fixing interfaces, components, palettes, typography, micro-interactions, animations, or responsive layouts. UI/UX design intelligence, Emil Kowalski motion craft & animation review, and 200Lab micro-interaction specs (79 styles, 192 palettes, 74 font pairings, 119 UX guidelines, 18 motion patterns, 25 chart types, 22 stacks)."
 ---
 
 # UI/UX Pro Max - Design Intelligence

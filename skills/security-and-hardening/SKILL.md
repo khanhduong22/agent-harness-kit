@@ -1,6 +1,6 @@
 ---
 name: security-and-hardening
-description: "Audits and hardens production applications, APIs, CI/CD workflows, distributed concurrency paths, and AI/LLM features against security vulnerabilities and race conditions. Use when reviewing auth/RBAC, untrusted input, webhooks, payments/idempotency, SSRF, supply chain lockfiles, PR security diffs, or LLM/agent tool boundaries."
+description: "Use when reviewing auth/RBAC, untrusted input, webhooks, payments/idempotency, SSRF, supply chain lockfiles, PR security diffs, or LLM/agent tool boundaries. Audits and hardens production applications, APIs, CI/CD workflows, distributed concurrency paths, and AI/LLM features against security vulnerabilities and race conditions."
 ---
 
 # Production Security, Concurrency & Differential Audit

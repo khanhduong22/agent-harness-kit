@@ -1,11 +1,13 @@
 ---
-name: ship
-description: Verify all quality gates, archive any active OpenSpec change, create or update a PR for the current work, following the repo's own commit/branch conventions. Use when the user asks to ship, commit and push, open a PR, or invokes /ship.
+name: ship-pr
+description: Use when the user asks to ship, commit and push, open a PR, or invokes /ship-pr. Verifies all quality gates, archives any active OpenSpec change, and creates or updates a PR for the current work, following the repo's own commit/branch conventions.
 ---
 
-# Ship
+# Ship PR
 
-Final phase of the pipeline: `OPENSPEC (/opsx) → PLAN (/plan-sdlc) → BUILD (/build) → VERIFY (/test) → REVIEW (/review) → SHIP (/ship)`.
+Named `ship-pr` because Claude Code has its own built-in `/ship`, which hides a skill of the same name.
+
+Final phase of the pipeline: `OPENSPEC (/opsx) → PLAN (/plan-sdlc) → BUILD (/build) → VERIFY (/test) → REVIEW (/review) → SHIP (/ship-pr)`.
 
 Invoking this skill is explicit authorization to push the current task branch and open/update its PR, once gates pass — but only for the scope actually worked on this session. It is not blanket authorization to push unrelated branches or force-push over a PR the user hasn't reviewed.
 
@@ -48,7 +50,7 @@ Apply the commit convention from step 2, push (`--force-with-lease`, never bare 
 
 Once step 6 has actually created or updated the PR: spawn `pr-review-loop` as a **background** subagent with exactly three inputs — the exact PR URL from step 6's own `gh pr create`/`gh pr edit` output, the resolved `owner/repo`, and the absolute path to `notify-slack.sh` in this checkout. Never let it re-derive "which PR" itself, and never hand it anything beyond those three — no summary of the change, no rationale for why it's correct.
 
-This does not gate anything and does not delay reporting the task as shipped. The PR already exists by the time this fires; a real review takes 10–16 minutes, arriving well after this conversation has moved on. Report the ship as done without waiting for it — the spawned reviewer notifies Slack itself once it finishes, since `ship` will have already returned by then.
+This does not gate anything and does not delay reporting the task as shipped. The PR already exists by the time this fires; a real review takes 10–16 minutes, arriving well after this conversation has moved on. Report the ship as done without waiting for it — the spawned reviewer notifies Slack itself once it finishes, since `ship-pr` will have already returned by then.
 
 Skip this step only if `pr-review-loop` isn't installed in this deployment (a workspace running an older kit version) — say so plainly rather than silently omitting it.
 

@@ -5,7 +5,7 @@ description: Run the repo's test/typecheck/build verification suite and report r
 
 # Verify
 
-Phase 4 of the pipeline: `OPENSPEC (/opsx) → PLAN (/plan-sdlc) → BUILD (/build) → VERIFY (/test) → REVIEW (/review) → SHIP (/ship)`.
+Phase 4 of the pipeline: `OPENSPEC (/opsx) → PLAN (/plan-sdlc) → BUILD (/build) → VERIFY (/test) → REVIEW (/review) → SHIP (/ship-pr)`.
 
 ## Evidence rule (non-negotiable)
 

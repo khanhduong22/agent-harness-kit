@@ -1,6 +1,6 @@
 ---
 name: geo-seo
-description: "GEO-SEO Suite & AI Search Optimization (Generative Engine Optimization, Knowledge Graph, Technical SEO). Audits and optimizes sites for Google AI Overviews, ChatGPT Search, Perplexity, Gemini, and Knowledge Graph (/g/..., Wikidata, ORCID), including 0-100 GEO scoring, passage citability, llms.txt, JSON-LD, and Page-1 SERP audits. Triggers on 'geo', 'seo', 'geo-seo', 'ai search', 'citability', 'llms.txt', or '/geo'."
+description: "Triggers on 'geo', 'seo', 'geo-seo', 'ai search', 'citability', 'llms.txt', or '/geo'. GEO-SEO Suite & AI Search Optimization (Generative Engine Optimization, Knowledge Graph, Technical SEO). Audits and optimizes sites for Google AI Overviews, ChatGPT Search, Perplexity, Gemini, and Knowledge Graph (/g/..., Wikidata, ORCID), including 0-100 GEO scoring, passage citability, llms.txt, JSON-LD, and Page-1 SERP audits."
 ---
 
 # GEO-SEO Suite — AI Search, Knowledge Graph & Generative Engine Optimization

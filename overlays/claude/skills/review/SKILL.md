@@ -5,7 +5,7 @@ description: Run a full quality/simplification/performance/security review of th
 
 # Quad-Axis Review
 
-Phase 5 of the pipeline: `OPENSPEC (/opsx) → PLAN (/plan-sdlc) → BUILD (/build) → VERIFY (/test) → REVIEW (/review) → SHIP (/ship)`.
+Phase 5 of the pipeline: `OPENSPEC (/opsx) → PLAN (/plan-sdlc) → BUILD (/build) → VERIFY (/test) → REVIEW (/review) → SHIP (/ship-pr)`.
 
 ## Don't reinvent — delegate to Claude Code's own review skills
 
@@ -22,4 +22,4 @@ A single findings report grouped by axis (quality, simplification, performance, 
 
 ## Gate
 
-Stop for confirmation before `/ship` unless running autonomously — a clean review is not itself authorization to ship; the user decides when findings are acceptable to proceed past.
+Stop for confirmation before `/ship-pr` unless running autonomously — a clean review is not itself authorization to ship; the user decides when findings are acceptable to proceed past.

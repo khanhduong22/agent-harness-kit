@@ -1,6 +1,6 @@
 ---
 name: op-nda
-description: "Autonomous multi-round 6-perspective adversarial NDA, OPSEC, PII, and semantic business-logic Red-Team audit, remediation, pre-commit gate hardening, and live verification loop (/op-nda, /nda-audit). Use whenever auditing public blogs (blog.khanhdp.com), technical stories (truyen.khanhdp.com), portfolios (khanhdp.com), or open-source repos to guarantee zero employer/client NDA leaks."
+description: "Use whenever auditing public blogs, portfolios, technical stories or open-source repos for employer/client NDA leaks, or on /op-nda, /nda-audit. Covers blog.khanhdp.com, truyen.khanhdp.com and khanhdp.com. Autonomous multi-round 6-perspective adversarial NDA, OPSEC, PII, and semantic business-logic Red-Team audit, remediation, pre-commit gate hardening, and live verification loop to guarantee zero leaks."
 ---
 
 # Autonomous 6-Perspective Adversarial NDA & OPSEC Red-Team Loop (`/op-nda` / `/nda-audit`)

@@ -5,7 +5,7 @@ description: Execute an OpenSpec change's tasks.md checklist task-by-task, check
 
 # Incremental Implementation
 
-Phase 3 of the pipeline: `OPENSPEC (/opsx) → PLAN (/plan-sdlc) → BUILD (/build) → VERIFY (/test) → REVIEW (/review) → SHIP (/ship)`.
+Phase 3 of the pipeline: `OPENSPEC (/opsx) → PLAN (/plan-sdlc) → BUILD (/build) → VERIFY (/test) → REVIEW (/review) → SHIP (/ship-pr)`.
 
 ## Before starting
 

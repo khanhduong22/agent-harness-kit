@@ -1,6 +1,6 @@
 ---
 name: pattern-to-prod
-description: "Automates shipping system-design and GonnaCrash patterns end-to-end: benchmarks high-star GitHub implementations, extracts a zero-dependency @kido/* slice into kido-packages, and wires production backend/UI integration into LimArt. Triggers on '/pattern-to-prod', '/ship-pattern', 'triển pattern', or 'đưa vào kido-package và limart'."
+description: "Triggers on '/pattern-to-prod', '/ship-pattern', 'triển pattern', or 'đưa vào kido-package và limart'. Automates shipping system-design and GonnaCrash patterns end-to-end: benchmarks high-star GitHub implementations, extracts a zero-dependency @kido/* slice into kido-packages, and wires production backend/UI integration into LimArt."
 ---
 
 # Pattern-to-Prod (`pattern-to-prod`)

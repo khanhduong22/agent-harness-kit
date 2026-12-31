@@ -5,7 +5,7 @@ description: Break an OpenSpec change (or any non-trivial task) into a bite-size
 
 # SDLC Task Planning
 
-Phase 2 of the pipeline: `OPENSPEC (/opsx) → PLAN (/plan-sdlc) → BUILD (/build) → VERIFY (/test) → REVIEW (/review) → SHIP (/ship)`.
+Phase 2 of the pipeline: `OPENSPEC (/opsx) → PLAN (/plan-sdlc) → BUILD (/build) → VERIFY (/test) → REVIEW (/review) → SHIP (/ship-pr)`.
 
 Note the name: this is deliberately **not** `/plan` — that's Claude Code's built-in plan-mode command (`EnterPlanMode`) and can't be shadowed by a custom skill. If the user says "plan this" in an SDLC context, this skill is what they mean; if they want Claude Code's native plan mode instead, use `EnterPlanMode`.
 

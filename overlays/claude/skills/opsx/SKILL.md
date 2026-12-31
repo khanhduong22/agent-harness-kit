@@ -5,7 +5,7 @@ description: Create an OpenSpec change proposal (proposal.md, design.md, tasks.m
 
 # OpenSpec Change Proposal
 
-Phase 1 of the SDLC pipeline: `OPENSPEC (/opsx) → PLAN (/plan-sdlc) → BUILD (/build) → VERIFY (/test) → REVIEW (/review) → SHIP (/ship)`.
+Phase 1 of the SDLC pipeline: `OPENSPEC (/opsx) → PLAN (/plan-sdlc) → BUILD (/build) → VERIFY (/test) → REVIEW (/review) → SHIP (/ship-pr)`.
 
 ## Preconditions
 
@@ -22,7 +22,7 @@ Under `openspec/changes/<change-name>/`:
   - **Where it was observed** — the ticket, Slack thread, log, or person that reported it. If there is no source, write `[TBD: Need User Input]` rather than inventing one.
   - **How you'll know the pain is gone** — a user-visible signal, which is never "the tests pass". This is what the `specs/` scenarios must trace back to.
 - **`design.md`** — architectural decisions worth recording: a pros/cons table when there were 2+ real options, sequence/flow diagrams (Mermaid) for non-trivial interactions, and concrete interface/contract sketches (type signatures, function shapes) for anything Phase 2 (`/build`) will implement against.
-- **`tasks.md`** — bite-sized checklist grouped into phases, each item starting `- [ ]`. This is what `/plan-sdlc` will expand on, and what `/build`/`/ship` check off and validate against. Don't write implementation code here — just the task list.
+- **`tasks.md`** — bite-sized checklist grouped into phases, each item starting `- [ ]`. This is what `/plan-sdlc` will expand on, and what `/build`/`/ship-pr` check off and validate against. Don't write implementation code here — just the task list.
 - **`specs/<capability>/spec.md`** — one file per capability this change touches, using strict Gherkin:
 
   ```markdown

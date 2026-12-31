@@ -1,11 +1,11 @@
 ---
 name: pr-review-loop
-description: Spawn a genuinely independent subagent to review a just-shipped PR — one that never saw the implementing session's reasoning, unlike the pre-ship /review phase which runs in the same context that wrote the code. Use as ship's own final step, or on demand against any PR URL.
+description: Spawn a genuinely independent subagent to review a just-shipped PR — one that never saw the implementing session's reasoning, unlike the pre-ship /review phase which runs in the same context that wrote the code. Use as ship-pr's own final step, or on demand against any PR URL.
 ---
 
 # PR Review Loop
 
-Post-ship phase, spawned by `ship`'s own final step — not one of the six numbered pipeline phases, since it runs *after* `SHIP` completes, not before it.
+Post-ship phase, spawned by `ship-pr`'s own final step — not one of the six numbered pipeline phases, since it runs *after* `SHIP` completes, not before it.
 
 ## Why this exists, and how it differs from `/review`
 
@@ -21,7 +21,7 @@ Required inputs, passed explicitly by the caller — **never re-derived**:
 
 - `pr_url` — the exact PR URL, captured from the `gh pr create`/`gh pr edit` output that created or updated it.
 - `repo` — `owner/name`, resolved by the caller, not guessed.
-- `notify_script_path` — absolute path to `notify-slack.sh` (or the deployment's equivalent). This is operational plumbing, not review context — a script path carries no opinion about whether the code is good, so handing it over does not compromise independence the way a PR summary or implementation rationale would. Without it, the reviewer has no way to report anywhere once it finishes, since by the time it has findings the caller (`ship`) has already returned control and cannot relay them.
+- `notify_script_path` — absolute path to `notify-slack.sh` (or the deployment's equivalent). This is operational plumbing, not review context — a script path carries no opinion about whether the code is good, so handing it over does not compromise independence the way a PR summary or implementation rationale would. Without it, the reviewer has no way to report anywhere once it finishes, since by the time it has findings the caller (`ship-pr`) has already returned control and cannot relay them.
 
 **Never call `gh pr list` or any other lookup to figure out "which PR."** The instant more than one PR is open in a repo (the normal state of `index-admin-cms`, which routinely has dozens open), a re-derived guess picks wrong. This session alone shipped three PRs in a row more than once during one conversation.
 
@@ -33,7 +33,7 @@ What the caller must NOT provide: a summary of what the PR does, why it was writ
 
 ## What the spawned subagent does — one continuous job, no hidden hop
 
-Everything below is **one agent's job**, start to finish. There is no second, further-nested subagent spawn inside this skill — the first draft assumed one implicitly (by scoping only "call code-review" to "the subagent" and leaving steps afterward unscoped), and a dry run showed that ambiguity made the skill unfollowable as written. There is exactly one spawn: `ship` spawns this agent once; this agent does everything through to notifying Slack itself.
+Everything below is **one agent's job**, start to finish. There is no second, further-nested subagent spawn inside this skill — the first draft assumed one implicitly (by scoping only "call code-review" to "the subagent" and leaving steps afterward unscoped), and a dry run showed that ambiguity made the skill unfollowable as written. There is exactly one spawn: `ship-pr` spawns this agent once; this agent does everything through to notifying Slack itself.
 
 1. **Run the review.** Invoke `Skill(code-review, "<pr_url> --repo <repo>")`. Once it loads, its own instructions will show the exact syntax for requesting a specific effort level — follow that syntax, targeting `high`. **Never `ultra`** (see below) — if the loaded instructions show no way to pin a level below `ultra` explicitly, proceed at whatever `code-review` selects and report the actual level used in step 4; do not attempt to force a level through an unverified argument guess.
 
@@ -57,7 +57,7 @@ Everything below is **one agent's job**, start to finish. There is no second, fu
 
 ## Auto-commenting defaults off
 
-This kit deploys into shared organization repos with other team members. `comment=true` by default would mean unattended comments, from the operator's own GitHub identity, on teammates' PRs, on every future ship, forever, starting the moment this skill exists. That is a materially different authorization than the operator's own Slack channel. Flipping it on is a one-line change at the call site (`ship`'s spawn step). Flipping it back off *after* comments have already landed on someone else's PR is not a code change at all — it's an apology. Default stays `false` until the operator explicitly asks for `true`.
+This kit deploys into shared organization repos with other team members. `comment=true` by default would mean unattended comments, from the operator's own GitHub identity, on teammates' PRs, on every future ship, forever, starting the moment this skill exists. That is a materially different authorization than the operator's own Slack channel. Flipping it on is a one-line change at the call site (`ship-pr`'s spawn step). Flipping it back off *after* comments have already landed on someone else's PR is not a code change at all — it's an apology. Default stays `false` until the operator explicitly asks for `true`.
 
 ## What "working" looks like
 

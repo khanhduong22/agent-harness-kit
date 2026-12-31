@@ -2,7 +2,7 @@
 
 ## Claude Code compatibility
 
-- Treat `/opsx`, `/build`, `/test`, `/review`, and `/ship` as skills when installed. Claude's built-in `/plan` remains reserved; use the installed planning skill or follow the planning phase directly.
+- Treat `/opsx`, `/build`, `/test`, `/review`, and `/ship-pr` as skills when installed. Claude Code's built-in `/ship` hides a skill of the same name, so this kit's ship skill is `/ship-pr` here: where these rules or a project pack describe the `/ship` flow, use `/ship-pr`. Claude's built-in `/plan` remains reserved; use the installed planning skill or follow the planning phase directly.
 - **Project instructions**: Claude Code (≥ 2.1.277) reads a project's `AGENTS.md` only when no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` exists in the working directory or any directory above it. When one does, `CLAUDE.md` takes precedence over `AGENTS.md` and the `AGENTS.md` is ignored — a leftover `CLAUDE.md` in a service silently hides the workspace `AGENTS.md`. Nothing under `.agents/` is read on its own; import it from `AGENTS.md` (e.g. `@.agents/AGENTS.md`). This global file stays `~/.claude/CLAUDE.md` (Claude Code documents no user-level `AGENTS.md`) and does not count as a `CLAUDE.md` for that check.
 
 ## Claude Code subagent mechanics (delegation-first override)

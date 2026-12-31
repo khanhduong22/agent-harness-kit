@@ -1,6 +1,6 @@
 ---
 name: op-goal
-description: Autonomous end-to-end 4-Pillar performance optimization, God-file modularity (<400 lines), CI/CD rollout verification, and skill distillation loop across Frontend CWV, Backend TTFB/Query/Cache, and Edge/VPS Infra. Triggers on '/op-goal'.
+description: Triggers on '/op-goal'. Autonomous end-to-end 4-Pillar performance optimization, God-file modularity (<400 lines), CI/CD rollout verification, and skill distillation loop across Frontend CWV, Backend TTFB/Query/Cache, and Edge/VPS Infra.
 ---
 
 # Autonomous 4-Pillar Performance, Refactoring & Skill Distillation Loop (`/op-goal`)

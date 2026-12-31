@@ -1,6 +1,6 @@
 ---
 name: tech-reel-factory
-description: Automated production factory for 1080x1920 (9:16) 60FPS vertical Tech Explainer Reels (TikTok, Facebook Reels, YouTube Shorts) using Remotion, Edge Neural TTS, and Paco Coursey Craft Minimalism. Use when generating, scaffolding, or rendering technical explainer videos from battle drills or system architecture concepts.
+description: Use when generating, scaffolding, or rendering technical explainer videos from battle drills or system architecture concepts. Automated production factory for 1080x1920 (9:16) 60FPS vertical Tech Explainer Reels (TikTok, Facebook Reels, YouTube Shorts) using Remotion, Edge Neural TTS, and Paco Coursey Craft Minimalism.
 ---
 
 # Skill: Tech Reel Factory (Remotion + Craft Minimalism)

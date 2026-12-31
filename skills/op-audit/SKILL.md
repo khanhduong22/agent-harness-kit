@@ -1,6 +1,6 @@
 ---
 name: op-audit
-description: "End-to-end 6-pillar technical due-diligence and project takeover audit suite with deterministic static quickscan, live PostgreSQL index evidence gate, 0-100 health scorecard, rebuttal matrix, and optional parallel remediation swarm. Triggers on '/op-audit', '/project-audit', 'audit dự án', 'tiếp nhận dự án', 'project takeover', 'due diligence', 'onboarding audit', or 'codebase health audit'."
+description: "Triggers on '/op-audit', '/project-audit', 'audit dự án', 'tiếp nhận dự án', 'project takeover', 'due diligence', 'onboarding audit', or 'codebase health audit'. End-to-end 6-pillar technical due-diligence and project takeover audit suite with deterministic static quickscan, live PostgreSQL index evidence gate, 0-100 health scorecard, rebuttal matrix, and optional parallel remediation swarm."
 ---
 
 # Project Takeover & 6-Pillar Technical Audit Suite (`/op-audit` / `/project-audit`)

@@ -1,6 +1,6 @@
 ---
 name: slack-index-autofix
-description: "Automatically scan #index-dev (C09E30T7V7T) or any Slack thread on itify-workspace, download screenshots/videos, create GitHub Native Sub-Issues for @Khánh Dương P. (U09NR1YEC3Y / khanhduong22), and autonomously fix, test, and ship the tasks. Triggers on \"fix cái chat bên index\", \"check slack index-dev\", \"đọc slack\", \"quét slack fix bug\", or any itify-workspace.slack.com URL."
+description: "Triggers on \"fix cái chat bên index\", \"check slack index-dev\", \"đọc slack\", \"quét slack fix bug\", or any itify-workspace.slack.com URL. Automatically scan #index-dev (C09E30T7V7T) or any Slack thread on itify-workspace, download screenshots/videos, create GitHub Native Sub-Issues for @Khánh Dương P. (U09NR1YEC3Y / khanhduong22), and autonomously fix, test, and ship the tasks."
 ---
 
 # Slack Index Autofix: Autonomous Feedback Thread & Bug-Fixing Pipeline

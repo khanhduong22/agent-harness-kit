@@ -1,6 +1,6 @@
 ---
 name: infra-performance-optimization
-description: Infrastructure, Edge CDN (Cloudflare), Reverse Proxy (Caddy/Nginx), Docker container runtime, and Linux VPS kernel (TCP BBR, sysctl, PostgreSQL shm_size) performance optimization. Use when diagnosing high network TTFB, cf-cache-status DYNAMIC misses, transcontinental latency, proxy bottlenecks, or container rollouts.
+description: Use when diagnosing high network TTFB, cf-cache-status DYNAMIC misses, transcontinental latency, proxy bottlenecks, or container rollouts. Infrastructure, Edge CDN (Cloudflare), Reverse Proxy (Caddy/Nginx), Docker container runtime, and Linux VPS kernel (TCP BBR, sysctl, PostgreSQL shm_size) performance optimization.
 ---
 
 # Infrastructure, Edge CDN & Linux Kernel Performance Optimization
