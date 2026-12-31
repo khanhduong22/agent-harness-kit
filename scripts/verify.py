@@ -115,6 +115,9 @@ def skill_roots() -> list[Path]:
     overlay_root = ROOT / "overlays"
     if overlay_root.is_dir():
         roots.extend(sorted(overlay_root.glob("*/skills")))
+    profile_root = ROOT / "profiles"
+    if profile_root.is_dir():
+        roots.extend(sorted(profile_root.glob("*/skills")))
     return roots
 
 

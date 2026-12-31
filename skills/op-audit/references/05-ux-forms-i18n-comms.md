@@ -1,6 +1,6 @@
 # Pillar 6: UX, Forms, i18n & Transactional Comms (`10 / 100 pts`)
 
-Use this playbook to uncover user-facing friction, broken menus, mixed-language responses, and email spam triggers often overlooked in pure backend/security audits. Pair with [`better-interface`](../../better-interface/SKILL.md).
+Use this playbook to uncover user-facing friction, broken menus, mixed-language responses, and email spam triggers often overlooked in pure backend/security audits. Pair with [`frontend-ui-engineering`](../../frontend-ui-engineering/SKILL.md) ([interface-review](../../frontend-ui-engineering/references/interface-review/GUIDE.md)).
 
 ---
 

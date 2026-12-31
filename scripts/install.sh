@@ -24,6 +24,8 @@ force_conflicts=false
 dry_run=false
 run_doctor_only=false
 install_index=false
+pack_csv=""
+agents_packs_done=false
 project_path=""
 rollback_target=""
 # WSL2 dual-home: when set, also rsync skills/rules to the Windows host .gemini dir.
@@ -68,7 +70,9 @@ Options:
   --rules       Merge the managed global-rule block
   --rules-mode merge|replace
                 Preserve other rule content (merge) or back it up and replace it
-  --index       Install the Index project pack
+  --index       Install the Index project pack (includes --pack index)
+  --pack <csv>  Install composable repo-scoped skill packs (e.g. index,blog,personal,harness)
+                into <project>/.agents/skills/ and <project>/.claude/skills/ with .git/info/exclude
   --project-path <path>
                 Target directory for project-level pack injection (default: $PWD)
   --rollback [latest|<timestamp>]
@@ -105,6 +109,10 @@ while (($#)); do
     --index)
       install_index=true
       shift
+      ;;
+    --pack)
+      pack_csv="${2:?--pack requires a comma-separated value}"
+      shift 2
       ;;
     --project-path)
       project_path="${2:?--project-path requires a value}"
@@ -186,16 +194,42 @@ if [[ "$target_csv" == "all" ]]; then
 fi
 
 if [[ "$install_index" == true ]]; then
+  if [[ -z "$pack_csv" ]]; then
+    pack_csv="index"
+  elif [[ ",${pack_csv}," != *",index,"* ]]; then
+    pack_csv="${pack_csv},index"
+  fi
+fi
+
+requested_packs=()
+if [[ -n "$pack_csv" ]]; then
   project_path="${project_path:-$PWD}"
   if [[ ! -d "$project_path" ]]; then
     printf 'Error: target project directory does not exist: %s\n' "$project_path" >&2
     exit 2
   fi
   project_path="$(cd "$project_path" && pwd)"
-  if [[ "$project_path" == "$kit_home_root" || "$project_path" == "$kit_root" ]]; then
-    printf 'Error: refusing to inject project pack into HOME or kit root: %s\n' "$project_path" >&2
+  if [[ "$project_path" == "$kit_home_root" ]]; then
+    printf 'Error: refusing to inject project pack into HOME: %s\n' "$project_path" >&2
     exit 2
   fi
+  if [[ "$install_index" == true && "$project_path" == "$kit_root" ]]; then
+    printf 'Error: refusing to inject Index project pack into kit root: %s\n' "$project_path" >&2
+    exit 2
+  fi
+  seen_packs=","
+  IFS=',' read -r -a raw_packs <<< "$pack_csv"
+  for raw_pack in "${raw_packs[@]}"; do
+    raw_pack="${raw_pack//[[:space:]]/}"
+    [[ -n "$raw_pack" ]] || continue
+    [[ "$seen_packs" == *",${raw_pack},"* ]] && continue
+    if [[ ! -d "$kit_root/profiles/${raw_pack}/skills" ]]; then
+      printf 'Error: unknown skill pack %s (missing profiles/%s/skills)\n' "$raw_pack" "$raw_pack" >&2
+      exit 2
+    fi
+    seen_packs+="${raw_pack},"
+    requested_packs+=("$raw_pack")
+  done
 fi
 
 init_receipt() {
@@ -357,8 +391,9 @@ prune_orphan_skills() {
     [[ -L "$entry" ]] || continue
     target="$(readlink "$entry")"
     case "$target" in
-      # Overlays first: an overlay skill's path also contains /skills/.
+      # Overlays and profile packs first: their paths also contain /skills/.
       */overlays/*/skills/*) target_kit_dir="${target%/overlays/*}" ;;
+      */profiles/*/skills/*) target_kit_dir="${target%/profiles/*}" ;;
       */skills/*) target_kit_dir="${target%/skills/*}" ;;
       */plugins/*) target_kit_dir="${target%/plugins/*}" ;;
       *) continue ;;
@@ -448,6 +483,83 @@ install_target() {
   if [[ "$install_index" == true ]]; then
     install_project_index "$target" "$project_path"
   fi
+  if [[ "${#requested_packs[@]}" -gt 0 ]]; then
+    install_project_packs "$target" "$project_path"
+  fi
+}
+
+ensure_git_exclude() {
+  local project_dir="$1"
+  shift
+  [[ "$dry_run" == true || "$#" -eq 0 ]] && return 0
+  command -v git >/dev/null 2>&1 || return 0
+  local top_level proj_real exclude_file
+  top_level="$(git -C "$project_dir" rev-parse --show-toplevel 2>/dev/null || true)"
+  proj_real="$(cd "$project_dir" && pwd -P)"
+  [[ -n "$top_level" && "$(cd "$top_level" && pwd -P)" == "$proj_real" ]] || return 0
+  exclude_file="$(git -C "$project_dir" rev-parse --git-path info/exclude 2>/dev/null || true)"
+  [[ -n "$exclude_file" ]] || return 0
+  if [[ "$exclude_file" != /* ]]; then
+    exclude_file="${project_dir}/${exclude_file}"
+  fi
+  /usr/bin/env python3 - "$exclude_file" "$@" <<'PY'
+import sys
+from pathlib import Path
+
+exclude_path = Path(sys.argv[1])
+new_entries = [e for e in sys.argv[2:] if e]
+start_marker = "# agent-harness-kit:pack-skills:start"
+end_marker = "# agent-harness-kit:pack-skills:end"
+
+exclude_path.parent.mkdir(parents=True, exist_ok=True)
+existing_text = exclude_path.read_text(encoding="utf-8") if exclude_path.exists() else ""
+
+block_entries = []
+if start_marker in existing_text and end_marker in existing_text:
+    pre, rest = existing_text.split(start_marker, 1)
+    mid, post = rest.split(end_marker, 1)
+    block_entries = [ln.strip() for ln in mid.splitlines() if ln.strip()]
+    base_text = pre.rstrip("\n") + ("\n" + post.lstrip("\n") if post.strip() else "")
+else:
+    base_text = existing_text.rstrip("\n")
+
+merged = sorted(set(block_entries) | set(new_entries))
+block = "\n".join([start_marker, *merged, end_marker])
+updated = (base_text + "\n\n" + block + "\n") if base_text else (block + "\n")
+if updated != existing_text:
+    exclude_path.write_text(updated, encoding="utf-8")
+PY
+}
+
+install_project_packs() {
+  local target="$1"
+  local project_dir="$2"
+  local adapter dest_root rel_prefix pack source_skill skill_name
+  local exclude_entries=()
+  adapter="$(adapter_name "$target")"
+
+  if [[ "$adapter" == "claude" ]]; then
+    dest_root="${project_dir}/.claude/skills"
+    rel_prefix=".claude/skills"
+  else
+    if [[ "$agents_packs_done" == true ]]; then
+      return 0
+    fi
+    agents_packs_done=true
+    dest_root="${project_dir}/.agents/skills"
+    rel_prefix=".agents/skills"
+  fi
+
+  for pack in "${requested_packs[@]}"; do
+    for source_skill in "$kit_root/profiles/${pack}/skills"/*; do
+      [[ -d "$source_skill" && -f "$source_skill/SKILL.md" ]] || continue
+      skill_name="${source_skill##*/}"
+      install_one_skill "$source_skill" "$dest_root" "${adapter}-pack-${pack}"
+      exclude_entries+=("${rel_prefix}/${skill_name}")
+    done
+  done
+  prune_orphan_skills "$dest_root"
+  ensure_git_exclude "$project_dir" "${exclude_entries[@]}"
 }
 
 install_project_index() {

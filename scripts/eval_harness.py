@@ -87,6 +87,37 @@ def ordered_tokens(text: str) -> list[str]:
     return tokens
 
 
+def _load_one_skill_dir(item: Path, scope: str) -> tuple[dict[str, Any] | None, str | None]:
+    skill_md = item / "SKILL.md"
+    if not skill_md.is_file():
+        return None, f"{item.name}: missing SKILL.md"
+    try:
+        fm = parse_frontmatter(skill_md.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        return None, f"{item.name}: {exc}"
+    name, desc = fm.get("name", ""), fm.get("description", "")
+    if not name or name != item.name:
+        return None, f"{item.name}: invalid or mismatched frontmatter name {name!r}"
+    if not desc:
+        return None, f"{item.name}: missing frontmatter description"
+    if len(desc) > 1024:
+        return None, f"{item.name}: description exceeds 1024 chars ({len(desc)})"
+    desc_seq, name_seq = ordered_tokens(desc), ordered_tokens(name)
+    return {
+        "name": name or item.name,
+        "scope": scope,
+        "description": desc,
+        "context_tokens": max(1, round(len(f"{name}: {desc}") / 4)),
+        "desc_slashes": set(SLASH_RE.findall(desc.lower())),
+        "quoted_triggers": [q.strip(" .,:;!?").lower() for q in QUOTED_RE.findall(desc) if len(q.strip()) >= 3],
+        "desc_tokens": set(desc_seq),
+        "name_tokens": set(name_seq),
+        "desc_bigrams": {f"{a} {b}" for a, b in zip(desc_seq, desc_seq[1:])},
+        "doc_tokens": set(desc_seq) | set(name_seq),
+        "doctor_words": {w for w in re.findall(r"[a-z0-9][a-z0-9_-]{2,}", desc.lower()) if w not in DOCTOR_STOPWORDS},
+    }, None
+
+
 def load_skills(root: Path) -> tuple[list[dict[str, Any]], list[str]]:
     skills_dir = root / "skills"
     errors, skills = [], []
@@ -95,41 +126,32 @@ def load_skills(root: Path) -> tuple[list[dict[str, Any]], list[str]]:
     for item in sorted(skills_dir.iterdir()):
         if not item.is_dir() or item.name == "drafts" or item.name.startswith("."):
             continue
-        skill_md = item / "SKILL.md"
-        if not skill_md.is_file():
-            errors.append(f"{item.name}: missing SKILL.md")
-            continue
-        try:
-            fm = parse_frontmatter(skill_md.read_text(encoding="utf-8"))
-        except ValueError as exc:
-            errors.append(f"{item.name}: {exc}")
-            continue
-        name, desc = fm.get("name", ""), fm.get("description", "")
-        if not name or name != item.name:
-            errors.append(f"{item.name}: invalid or mismatched frontmatter name {name!r}")
-        if not desc:
-            errors.append(f"{item.name}: missing frontmatter description")
-        elif len(desc) > 1024:
-            errors.append(f"{item.name}: description exceeds 1024 chars ({len(desc)})")
-        desc_seq, name_seq = ordered_tokens(desc), ordered_tokens(name)
-        skills.append({
-            "name": name or item.name,
-            "description": desc,
-            "context_tokens": max(1, round(len(f"{name}: {desc}") / 4)),
-            "desc_slashes": set(SLASH_RE.findall(desc.lower())),
-            "quoted_triggers": [q.strip(" .,:;!?").lower() for q in QUOTED_RE.findall(desc) if len(q.strip()) >= 3],
-            "desc_tokens": set(desc_seq),
-            "name_tokens": set(name_seq),
-            "desc_bigrams": {f"{a} {b}" for a, b in zip(desc_seq, desc_seq[1:])},
-            "doc_tokens": set(desc_seq) | set(name_seq),
-            "doctor_words": {w for w in re.findall(r"[a-z0-9][a-z0-9_-]{2,}", desc.lower()) if w not in DOCTOR_STOPWORDS},
-        })
+        rec, err = _load_one_skill_dir(item, "global")
+        if err:
+            errors.append(err)
+        elif rec:
+            skills.append(rec)
+    profiles_dir = root / "profiles"
+    if profiles_dir.is_dir():
+        for pack_skills in sorted(profiles_dir.glob("*/skills")):
+            pack_name = pack_skills.parent.name
+            for item in sorted(pack_skills.iterdir()):
+                if not item.is_dir() or item.name.startswith("."):
+                    continue
+                rec, err = _load_one_skill_dir(item, f"pack:{pack_name}")
+                if err:
+                    errors.append(err)
+                elif rec:
+                    skills.append(rec)
     return skills, errors
 
 
 def find_collisions(skills: list[dict[str, Any]]) -> list[dict[str, Any]]:
     collisions: list[dict[str, Any]] = []
     for a, b in combinations(skills, 2):
+        # Enforce zero collisions whenever at least one skill is global or both share the same pack.
+        if a["scope"] != "global" and b["scope"] != "global" and a["scope"] != b["scope"]:
+            continue
         wa, wb = a["doctor_words"], b["doctor_words"]
         if not wa or not wb:
             continue
@@ -199,7 +221,8 @@ def evaluate(root: Path, max_ctx_tokens: int = MAX_CONTEXT_TAX_TOKENS) -> dict[s
     if not cases_file.is_file():
         return {"decision": "BLOCK_RELEASE", "reasons": [f"missing {cases_file}"]}
     skills, fm_errors = load_skills(root)
-    collisions, ctx_tokens, idf = find_collisions(skills), sum(s["context_tokens"] for s in skills), compute_idf(skills)
+    global_skills = [s for s in skills if s["scope"] == "global"]
+    collisions, ctx_tokens, idf = find_collisions(skills), sum(s["context_tokens"] for s in global_skills), compute_idf(skills)
     cases = [json.loads(line) for line in cases_file.read_text(encoding="utf-8").splitlines() if line.strip()]
 
     trig_total = trig_top1 = trig_top3 = crit_trig_fail = rule_total = rule_pass = 0
@@ -242,7 +265,8 @@ def evaluate(root: Path, max_ctx_tokens: int = MAX_CONTEXT_TAX_TOKENS) -> dict[s
     return {
         "decision": "ALLOW_RELEASE" if not reasons else "BLOCK_RELEASE",
         "reasons": reasons,
-        "skills_count": len(skills),
+        "skills_count": len(global_skills),
+        "pack_skills_count": len(skills) - len(global_skills),
         "context_tax_tokens": ctx_tokens,
         "trigger_collisions": collisions,
         "frontmatter_errors": fm_errors,
@@ -255,7 +279,7 @@ def evaluate(root: Path, max_ctx_tokens: int = MAX_CONTEXT_TAX_TOKENS) -> dict[s
 def _copy_harness_slice(src: Path, dst: Path) -> None:
     dst.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src / "AGENTS.md", dst / "AGENTS.md")
-    for sub in ("rules", "skills", "evals"):
+    for sub in ("rules", "skills", "profiles", "evals"):
         shutil.copytree(src / sub, dst / sub, symlinks=True)
 
 
@@ -277,7 +301,7 @@ def run_self_test(root: Path, max_ctx_tokens: int = MAX_CONTEXT_TAX_TOKENS) -> d
                     encoding="utf-8",
                 )
             elif label == "critical_pattern_trigger_broken":
-                p2p = mroot / "skills" / "pattern-to-prod" / "SKILL.md"
+                p2p = mroot / "profiles" / "personal" / "skills" / "pattern-to-prod" / "SKILL.md"
                 p2p.write_text('---\nname: pattern-to-prod\ndescription: "Handles unrelated archival text notes."\n---\n', encoding="utf-8")
             res = evaluate(mroot, max_ctx_tokens)
             mutations.append({"mutation": label, "decision": res["decision"], "reasons": res["reasons"]})

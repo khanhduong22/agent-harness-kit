@@ -51,6 +51,12 @@
             "command": "{{HOOKS_DIR}}/prisma-auto-flow.sh",
             "timeout": 60,
             "statusMessage": "Checking Prisma schema sync..."
+          },
+          {
+            "type": "command",
+            "command": "{{HOOKS_DIR}}/guard-code-quality.sh",
+            "timeout": 5,
+            "statusMessage": "Checking modularity ceiling & banned shortcuts..."
           }
         ]
       }

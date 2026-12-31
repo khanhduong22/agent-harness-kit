@@ -27,7 +27,7 @@ done
   "$kit_root/scripts/worktree-gc.py" \
   "$kit_root/skills/skill-doctor/scripts/env_doctor.py" \
   "$kit_root/skills/skill-doctor/scripts/skill_doctor.py" \
-  "$kit_root/skills/skill-harvester/scripts/harvest_github_skills.py" \
+  "$kit_root/profiles/harness/skills/skill-harvester/scripts/harvest_github_skills.py" \
   "$kit_root/skills/frontend-ui-engineering/scripts/audit_design_system.py" \
   "$kit_root/skills/frontend-ui-engineering/scripts/audit_ui_traps.py" \
   "$kit_root/skills/op-audit/scripts/quickscan.py" \

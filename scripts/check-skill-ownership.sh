@@ -36,7 +36,7 @@ kit_skill_home() {
   local name="$1"
   [[ -f "$kit_root/skills/$name/SKILL.md" ]] && { printf '%s\n' "$kit_root/skills/$name/SKILL.md"; return 0; }
   local overlay
-  for overlay in "$kit_root"/overlays/*/skills/"$name"/SKILL.md; do
+  for overlay in "$kit_root"/overlays/*/skills/"$name"/SKILL.md "$kit_root"/profiles/*/skills/"$name"/SKILL.md; do
     [[ -f "$overlay" ]] && { printf '%s\n' "$overlay"; return 0; }
   done
   return 1
@@ -62,6 +62,13 @@ for workspace in "${workspaces[@]}"; do
     skill_dir="$(dirname "$repo_skill")"
     name="$(basename "$skill_dir")"
     if kit_copy="$(kit_skill_home "$name")"; then
+      if [[ -L "$skill_dir" ]]; then
+        resolved_repo_dir="$(cd "$skill_dir" 2>/dev/null && pwd -P || true)"
+        resolved_kit_dir="$(cd "$(dirname "$kit_copy")" 2>/dev/null && pwd -P || true)"
+        if [[ -n "$resolved_repo_dir" && "$resolved_repo_dir" == "$resolved_kit_dir" ]]; then
+          continue
+        fi
+      fi
       violations=$((violations + 1))
       printf '\nVIOLATION: skill "%s" exists in two homes\n' "$name"
       printf '  kit  : %s (%s lines)\n' "$kit_copy" "$(line_count "$kit_copy")"

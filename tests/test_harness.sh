@@ -566,7 +566,7 @@ assert "eval_harness.py --self-test passes live and catches all seeded regressio
 eval_mut_rule="$test_root/eval-mut-rule"
 /bin/mkdir -p "$eval_mut_rule"
 /bin/cp "$kit_root/AGENTS.md" "$eval_mut_rule/AGENTS.md"
-/bin/cp -R "$kit_root/rules" "$kit_root/skills" "$kit_root/evals" "$eval_mut_rule/"
+/bin/cp -R "$kit_root/rules" "$kit_root/skills" "$kit_root/profiles" "$kit_root/evals" "$eval_mut_rule/"
 /usr/bin/env python3 - "$eval_mut_rule/rules/core.md" <<'PY'
 from pathlib import Path
 import sys
@@ -582,9 +582,9 @@ assert "eval_harness.py prints BLOCK_RELEASE on rule regression" \
 eval_mut_trig="$test_root/eval-mut-trig"
 /bin/mkdir -p "$eval_mut_trig"
 /bin/cp "$kit_root/AGENTS.md" "$eval_mut_trig/AGENTS.md"
-/bin/cp -R "$kit_root/rules" "$kit_root/skills" "$kit_root/evals" "$eval_mut_trig/"
+/bin/cp -R "$kit_root/rules" "$kit_root/skills" "$kit_root/profiles" "$kit_root/evals" "$eval_mut_trig/"
 printf -- '---\nname: pattern-to-prod\ndescription: "Handles unrelated archival notes."\n---\n' \
-  > "$eval_mut_trig/skills/pattern-to-prod/SKILL.md"
+  > "$eval_mut_trig/profiles/personal/skills/pattern-to-prod/SKILL.md"
 refute "eval_harness.py fails when critical pattern-to-prod trigger is broken" \
   /usr/bin/env python3 "$kit_root/scripts/eval_harness.py" --root "$eval_mut_trig" >/dev/null 2>&1
 eval_trig_fail=$(/usr/bin/env python3 "$kit_root/scripts/eval_harness.py" --root "$eval_mut_trig" 2>&1 || true)
@@ -646,5 +646,48 @@ for overlay_skill in "$kit_root"/overlays/claude/skills/*/; do
 done
 
 printf 'Passed: Orphaned Skill Link Pruning\n'
+
+printf '=== Test 18: Composable Skill Packs (--pack), Stacking, .git/info/exclude & Rollback ===\n'
+pack_home="$test_root/pack-home"
+pack_backups="$test_root/pack-backups"
+pack_repo="$test_root/projects/multi-pack-repo"
+/bin/mkdir -p "$pack_home" "$pack_repo"
+git -C "$pack_repo" init -q
+git -C "$pack_repo" config user.email "test@example.com"
+git -C "$pack_repo" config user.name "Tester"
+printf 'hello\n' > "$pack_repo/README.md"
+git -C "$pack_repo" add README.md
+git -C "$pack_repo" commit -q -m "init"
+
+AGENT_HARNESS_HOME="$pack_home" AGENT_HARNESS_BACKUP_DIR="$pack_backups" \
+  "$kit_root/scripts/install.sh" --pack blog,personal --project-path "$pack_repo" --targets claude,codex,gemini >/dev/null
+
+for sk in bilingual-engineering-blog op-nda tailor-cv-to-jd pattern-to-prod; do
+  assert "pack installed $sk in .agents/skills" test -L "$pack_repo/.agents/skills/$sk"
+  assert "pack installed $sk in .claude/skills" test -L "$pack_repo/.claude/skills/$sk"
+done
+assert "git status remains clean thanks to .git/info/exclude" \
+  test -z "$(git -C "$pack_repo" status --porcelain)"
+
+AGENT_HARNESS_HOME="$pack_home" AGENT_HARNESS_BACKUP_DIR="$pack_backups" \
+  "$kit_root/scripts/install.sh" --pack index --project-path "$pack_repo" --targets claude,codex >/dev/null
+
+assert "stacked pack installed mozyfin-financial-api in .agents/skills" \
+  test -L "$pack_repo/.agents/skills/mozyfin-financial-api"
+assert "stacked pack installed mozyfin-financial-api in .claude/skills" \
+  test -L "$pack_repo/.claude/skills/mozyfin-financial-api"
+assert "earlier blog pack skill survives stacking" \
+  test -L "$pack_repo/.agents/skills/bilingual-engineering-blog"
+assert "git status still clean after stacking second pack" \
+  test -z "$(git -C "$pack_repo" status --porcelain)"
+
+AGENT_HARNESS_HOME="$pack_home" AGENT_HARNESS_BACKUP_DIR="$pack_backups" \
+  "$kit_root/scripts/install.sh" --rollback latest >/dev/null
+
+assert "rollback removed mozyfin-financial-api symlink" \
+  test ! -e "$pack_repo/.agents/skills/mozyfin-financial-api"
+assert "rollback left earlier blog pack skill untouched" \
+  test -L "$pack_repo/.agents/skills/bilingual-engineering-blog"
+printf 'Passed: Composable Skill Packs\n'
 
 printf '\nALL HARNESS BEHAVIORAL TESTS PASSED SUCCESSFULLY!\n'

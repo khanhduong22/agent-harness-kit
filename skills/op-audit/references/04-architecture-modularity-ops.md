@@ -1,6 +1,6 @@
 # Pillars 4 & 5: Architecture, Modularity & CI/CD Ops (`15 + 10 = 25 / 100 pts`)
 
-Use this playbook when assessing long-term maintainability, cross-service boundaries, deployment safety, and operational readiness during project takeover. Pair with [`code-simplification`](../../code-simplification/SKILL.md).
+Use this playbook when assessing long-term maintainability, cross-service boundaries, deployment safety, and operational readiness during project takeover. Pair with [`deep-modules-and-domain-modeling.md`](deep-modules-and-domain-modeling.md), [`unlazy-gates-and-ts-anti-slop.md`](unlazy-gates-and-ts-anti-slop.md), and the `guard-code-quality.sh` hook.
 
 ---
 

@@ -22,7 +22,7 @@ flowchart LR
    - **Frontend**: `frontend-performance-lighthouse`
    - **Backend**: `backend-performance-optimization`
    - **Infra & Edge**: `infra-performance-optimization`
-   - **Structural Refactoring & Modularity**: `code-simplification`
+   - **Structural Refactoring & Modularity**: `<400-line` modularity gate (`guard-code-quality.sh` + `skills/op-audit/references/deep-modules-and-domain-modeling.md`)
 2. **Capture Live / Local Baseline Across All 4 Layers**:
    - **Layer 1 — Edge CDN & Network Infra**: Dissect cold vs. warm HTTP/2 connection timing (`Connect`, `TLS`, `TTFB`) and inspect `cf-cache-status`, `cf-ray`, `Cache-Control`, `CDN-Cache-Control`, and `Vary` headers.
    - **Layer 2 — Backend App & Database**: Measure server compute time (`Warm TTFB - 1 RTT`), inspect Singleflight/Valkey cache hit rates, check DB connection pool settings, and run `EXPLAIN (ANALYZE, BUFFERS)` on slow queries.
@@ -49,7 +49,7 @@ Apply root-cause fixes across Frontend, Backend, Infra, and Codebase Modularity 
    - Scope `Cache-Control` and `CDN-Cache-Control` headers with `missing: [{ type: 'header', key: 'rsc' }]` so Cloudflare caches pure HTML document responses without poisoning RSC client navigations, while preserving browser `bf-cache = 1.0` (never emit `no-store` on public pages).
    - Verify Reverse Proxy (Caddy/Nginx) Zstandard/Brotli compression and upstream `keepalive` connection pooling.
    - Verify Linux VPS kernel `tcp_congestion_control = bbr`, PostgreSQL `shm_size` & `random_page_cost = 1.1`, and Docker log rotation (`max-size: 10m`).
-4. **Structural Refactoring & Single-Source-of-Truth Consolidation (`code-simplification` — Target `<400 lines` per file, Zero Duplication)**:
+4. **Structural Refactoring & Single-Source-of-Truth Consolidation (`guard-code-quality.sh` — Target `<400 lines` per file, Zero Duplication)**:
    - **God-File Decomposition (`< 400 lines` target)**: Split bloated stores (Zustand/Redux), services (NestJS), and UI components into cohesive domain slices (`types.ts`, `calculations.ts`, `storage.ts`, `actions/*.ts`, focused sub-components) while preserving barrel re-exports for 100% backward compatibility.
    - **Single-Source-of-Truth Consolidation**: Deduplicate repeated state-merging logic, scattered auth/login triggers, and copy-pasted UI headers/modals into a single canonical hook or shared component.
    - **Dead Code & Legacy Shim Elimination**: Delete unused components, unreachable fallback branches, and obsolete third-party SDK shims.
@@ -80,7 +80,7 @@ Whenever a new non-trivial root cause or architectural pattern is proven in prod
    - Route Browser/CWV/RSC bundle lessons to `skills/frontend-performance-lighthouse/SKILL.md`.
    - Route App/Singleflight/Valkey/SQL index lessons to `skills/backend-performance-optimization/SKILL.md`.
    - Route CDN/Cloudflare/Caddy/Nginx/Docker/Kernel lessons to `skills/infra-performance-optimization/SKILL.md`.
-   - Route God-file decomposition, state/service slice modularization, and single-source-of-truth consolidation patterns to `skills/code-simplification/SKILL.md`.
+   - Route God-file decomposition, state/service slice modularization, and single-source-of-truth consolidation patterns to `skills/op-audit/references/deep-modules-and-domain-modeling.md` and `scripts/hooks/guard-code-quality.sh`.
    - Before adding any section, scan the target file (and sibling Quad skills) for overlapping or repetitive micro-logs and **consolidate** them into a single canonical pattern so zero duplicate content exists across the kit.
 3. **Follow the 4-Step Harness Lifecycle**:
    - **Step 1 (Edit in Kit)**: Generalize the pattern (zero project-specific secrets or `/Users/<name>` paths) inside `agent-harness-kit`.

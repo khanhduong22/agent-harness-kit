@@ -1,0 +1,41 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{HOOKS_DIR}}/guard-code-quality.sh",
+            "timeout": 5,
+            "statusMessage": "Checking modularity ceiling & banned shortcuts..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{HOOKS_DIR}}/stop-gate.sh",
+            "timeout": 10,
+            "statusMessage": "Pre-ship gate..."
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{HOOKS_DIR}}/pre-compact-dump.sh",
+            "timeout": 15,
+            "statusMessage": "Preserving session state before compaction..."
+          }
+        ]
+      }
+    ]
+  }
+}

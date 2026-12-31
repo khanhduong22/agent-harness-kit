@@ -62,8 +62,8 @@ Split the audit across disjoint read-only domains in parallel:
 | **`aud-security`** | **1. Security, Auth & RBAC (`30 pts`)** | [`references/01-security-auth-rbac.md`](references/01-security-auth-rbac.md) | [`security-and-hardening`](../security-and-hardening/SKILL.md) |
 | **`aud-db-perf`** | **2. Database, Queries & Caching (`20 pts`)** | [`references/03-database-indexing-queries.md`](references/03-database-indexing-queries.md) | [`backend-performance-optimization`](../backend-performance-optimization/SKILL.md) |
 | **`aud-edge-fe`** | **3. Edge CDN, DNS & Frontend CWV (`15 pts`)** | [`references/02-edge-cache-dns-frontend.md`](references/02-edge-cache-dns-frontend.md) | [`frontend-performance-lighthouse`](../frontend-performance-lighthouse/SKILL.md) & [`infra-performance-optimization`](../infra-performance-optimization/SKILL.md) |
-| **`aud-arch-ops`** | **4–5. Architecture, Modularity & CI/Ops (`15 + 10 pts`)** | [`references/04-architecture-modularity-ops.md`](references/04-architecture-modularity-ops.md) | [`code-simplification`](../code-simplification/SKILL.md) |
-| **`aud-ux-comms`** | **6. UX, Forms, i18n & Transactional Emails (`10 pts`)** | [`references/05-ux-forms-i18n-comms.md`](references/05-ux-forms-i18n-comms.md) | [`better-interface`](../better-interface/SKILL.md) |
+| **`aud-arch-ops`** | **4–5. Architecture, Modularity & CI/Ops (`15 + 10 pts`)** | [`references/04-architecture-modularity-ops.md`](references/04-architecture-modularity-ops.md) | [`references/deep-modules-and-domain-modeling.md`](references/deep-modules-and-domain-modeling.md) & `guard-code-quality.sh` hook |
+| **`aud-ux-comms`** | **6. UX, Forms, i18n & Transactional Emails (`10 pts`)** | [`references/05-ux-forms-i18n-comms.md`](references/05-ux-forms-i18n-comms.md) | [`frontend-ui-engineering`](../frontend-ui-engineering/SKILL.md) ([interface-review](../frontend-ui-engineering/references/interface-review/GUIDE.md)) |
 | **`aud-verifier`** | **Evidence Gate & Cross-Check** | [`references/06-report-rebuttal-template.md`](references/06-report-rebuttal-template.md) | Read-only challenger verifying 5-element proof on every finding |
 
 ---

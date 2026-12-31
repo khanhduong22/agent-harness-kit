@@ -1,6 +1,6 @@
 ---
 name: frontend-ui-engineering
-description: "Builds production-quality, accessible, responsive UIs and audits design systems (shadcn/ui CLI & Base/Radix composition, Google Stitch screen prompting). Combines Anthropic's `/design-system`, `frontend-design` (Anti-AI-Slop Studio Direction), `design-critique`, `ux-copy`, and WCAG 2.1 AA review with `scripts/audit_design_system.py`."
+description: "Builds and reviews production UIs, design systems (shadcn/ui, Radix, Stitch), anti-UI-slop finish gates, WCAG 2.1/2.2 AA accessibility (audit accessibility, check a11y, contrast, touch target size, keyboard navigation), UX/microcopy/typography/color/motion polish, and Next.js App Router/RSC/React 19 patterns using scripts/audit_design_system.py."
 ---
 
 # Frontend UI Engineering & Design System Auditor
@@ -315,6 +315,9 @@ function useToggleTask() {
 
 ## See Also
 
+- `references/anti-ui-slop/GUIDE.md` — Product-grounded anti-UI-slop playbooks (`new-work`, `operate`, `polish`, `distill`, `audit`, `ios`, `overdrive`, `craft`) and finish gate.
+- `references/interface-review/GUIDE.md` — Cross-discipline UI/UX & WCAG 2.1/2.2 AA review orchestrator with 6 domain guides (`accessibility`, `layout`, `writing`, `typography`, `colors`, `ui`) and `review-format.md`.
+- `references/next-best-practices/GUIDE.md` — Next.js App Router conventions, RSC boundaries, async APIs, caching, metadata, hydration, Suspense, and 70 Vercel React 19 performance rules.
 - `references/claude-design-system-and-anti-slop.md` — Anthropic's official `/design-system` (`audit | document | extend`) report templates, 5 Anti-AI-Slop Studio Rules, Aesthetic Archetype Matrix, 4-Layer Design Critique, and UX Microcopy rules.
 - `references/impeccable-taste-and-polish.md` — Synthesized from `pbakaus/impeccable` (`★ 98k`) and `Leonxlnx/taste-skill` (`★ 107k`, 247 studied gallery sites): the 4 Surface Modes (`Persuade | Operate | Read | Experience`), Subject Inventory, Competitor Test, Two-Line Headline Arithmetic (`26–34 chars`), Equal Outer Margins, and 17 Impeccable Steering Verbs (`critique`, `polish`, `distill`, `bolder`, `quieter`, `harden`, `typeset`).
 - `references/motion-and-scroll-craft.md` — Synthesized from `nateherkai/scroll-craft` (`★ 4.3k`) and `LottieFiles/motion-design-skill` (`★ 2.6k`): the 6-Beat Scrollytelling Spine, 4-Plane Dimensional Hero Layering, 4 Motion Personality Archetypes, Duration & Easing Tables, and the `1/3` Choreography Rule.

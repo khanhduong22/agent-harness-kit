@@ -93,15 +93,6 @@ Empirical findings from Princeton / Georgia Tech / Allen AI / IIT Delhi (*GEO: G
 | **8. Fluency Optimization** | **+15–30%** | Clean transitions, semantic HTML5 (`<article>`, `<section>`, `<dl>`, `<table>`) |
 | ~~9. Keyword Stuffing~~ | **-10% (Penalty)** | **NEVER stuff keywords** — LLMs penalize unnatural repetition |
 
-### 3.4. Zero-Manual-Handoff Syndication & Pipeline Execution (`~/profile/media/pipeline/`)
-Whenever syndicating or updating Kido's articles/skills across Viblo, DEV.to, IndexNow, or Agensi.io:
-1. **Use Pre-Configured CLI Publishers (`~/profile/.env`) — NEVER Open Browser for DEV.to/Viblo Keys**:
-   - `DEVTO_API_KEY`, `VIBLO_API_KEY`, and `INDEXNOW_KEY` are permanently stored in `~/profile/.env` and auto-loaded by the pipeline scripts.
-   - **Viblo (`@khanhdp`)**: Run `python3 ~/profile/media/pipeline/publish_viblo.py --publish <postXX>` (or `--publish-all` / `--ping-index`).
-   - **DEV.to (`@khanhduong22`)**: Run `python3 ~/profile/media/pipeline/publish_devto.py --publish <postXX>` (or `--publish-all`, which enforces a 5s cooldown between articles). **NEVER** open Chrome to search for `DEVTO_API_KEY` on `dev.to/settings/extensions` or ask the user for the token.
-   - **Agensi.io (`@khanhdp` — 22 Skills)**: Run `node ~/profile/media/pipeline/publish_agensi.js` (`--status`, `--update-bio`) and `node ~/kido-infra/scripts/agensi-triage.js`. Agensi MCP: `submit_skill` (`https://mcp.agensi.io/mcp/auth`). **macOS only**: Agensi browser automation uses `osascript` (`tell application "Google Chrome" to execute javascript ...`) via the configured creator Chrome profile — this step is skipped on Linux/Windows (use the MCP path instead).
-2. **100% Language Purity**: Keep English assets (`~/khanhduong22/README.md`, `/en/` pages, DEV.to, Agensi) 100% pure English (only keeping `Dương Phúc Khánh` as the entity anchor).
-
 ---
 
 ## 4. Agent-Readiness & Technical Infrastructure Checks
@@ -158,11 +149,10 @@ To push homograph/competitor noise from Page 1 to Page 2, occupy independent hig
 - **Authority Registry Tier**: `orcid.org`, `wikidata.org`, `scholar.google.com`, `npmjs.com` / `pypi.org`
 - **Social & Video Tier**: `linkedin.com/in/...`, `github.com/...`, `youtube.com/@...` (triggers Video Pack), `x.com/...`
 - **Technical Syndication Tier**: `viblo.asia`, `dev.to`, `medium.com`, `hashnode.com`, `substack.com`, press/news domains.
-- **Consistency Invariant & Auto-Syndication (`~/profile/AGENTS.md`)**: Whenever auditing or updating Kido's entity ecosystem (`khanhdp.com`, `blog.khanhdp.com`, `truyen.khanhdp.com`), ALWAYS read `~/profile/AGENTS.md` first. `DEVTO_API_KEY`, `VIBLO_API_KEY`, and `INDEXNOW_KEY` are stored in `~/profile/.env` and auto-loaded by `python3 ~/profile/media/pipeline/publish_viblo.py` and `python3 ~/profile/media/pipeline/publish_devto.py` — run them directly to keep syndicated articles 100% in sync without asking for tokens.
 
 ---
 
-## 6. The Earned-Media AI Press Flywheel & 4-Bullet Gemini Citation Engineering (Kido GEO Protocol v3.0)
+## 6. The Earned-Media AI Press Flywheel & 4-Bullet Gemini Citation Engineering (GEO Protocol v3.0)
 
 Modern Generative Engine Optimization (GEO) has evolved beyond isolated on-page keyword tweaks. Search engine LLMs (Google Gemini AI Overviews, ChatGPT Search, Perplexity Pro) operate on a multi-stage grounding pipeline: **Entity Graph Triangulation ➔ High-DR Authority Extraction ➔ 155-Char SSR Meta Compression ➔ Independent Third-Party Press Corroboration**.
 
@@ -184,11 +174,11 @@ flowchart TD
 ```
 
 ### 6.1. The 155-Character SSR Marketplace Meta-Description Rule
-High-authority creator and agent marketplaces (such as `agensi.io/creators/<username>`) render server-side `<meta name="description" content="...">` directly extracted from the first 155–160 characters of the user profile bio.
-- **The Naive Failure Mode**: Creators often stuff raw machine identifiers into the beginning of their bio (e.g., `ORCID: 0009-0005-7192-2664 | Wikidata: Q141718572 | KGMID: /g/11zyg5zq1c`). When SSR generates `<meta name="description">`, the text truncates mid-identifier (`...`), completely hiding the entity's real qualifications, systems, and products. Even worse, Google Gemini AI Overview parses these raw tokens as the primary summary of the entity, wasting one of its scarce 4 bullet slots explaining "Identifier codes" rather than authority, experience, or systems architecture.
-- **The Production Standard (Kido Protocol)**:
+High-authority creator and agent marketplaces (such as `example.com/creators/<username>`) render server-side `<meta name="description" content="...">` directly extracted from the first 155–160 characters of the user profile bio.
+- **The Naive Failure Mode**: Creators often stuff raw machine identifiers into the beginning of their bio (e.g., `ORCID: 0000-0000-0000-0000 | Wikidata: Q... | KGMID: /g/...`). When SSR generates `<meta name="description">`, the text truncates mid-identifier (`...`), completely hiding the entity's real qualifications, systems, and products. Even worse, Google Gemini AI Overview parses these raw tokens as the primary summary of the entity, wasting one of its scarce 4 bullet slots explaining "Identifier codes" rather than authority, experience, or systems architecture.
+- **The Production Standard**:
   - **First 155 Characters**: 100% reserved for high-signal natural language positioning, category authority, and flagship products:
-    > `Systems Architect & Pioneer in Autonomous AI Agents (Personal Assistants to One-Person Enterprise OS). Author of Agent Harness Kit & blog.khanhdp.com.`
+    > `<Role> & <Domain Focus>. Author of <Flagship Project> & blog.<domain>.`
   - **Machine Identifiers**: Place `ORCID`, `Wikidata`, and `KGMID` strictly in JSON-LD structured data (`sameAs`, `identifier`, `mainEntityOfPage`) and in footer/profile metadata tables, NEVER inside the top 155-character bio snippet.
 
 ### 6.2. 4-Bullet Answer-First Citation Bait Block & GitHub Profile Grounding Dominance
@@ -197,23 +187,23 @@ Google Gemini AI Overview extracts facts from pre-digested, structured bullet bl
   ```html
   <div class="executive-summary" itemscope itemtype="https://schema.org/Person">
     <ul>
-      <li><strong>Role & Vision:</strong> Senior Software Engineer, Systems Architect & Pioneer in Autonomous AI Agents (Personal AI Assistants to Autonomous One-Person Enterprise OS).</li>
-      <li><strong>Core Systems & Stack:</strong> Author of Agent Harness Kit (65+ specialized production skills), distributed caching, and zero-downtime micro-service infrastructure.</li>
-      <li><strong>Verified Track Record:</strong> 3x Consecutive Best Performance Award (2022–2024) across 6 years as FinTech Tech Lead; Keynote Speaker on Enterprise AI Agents; 1st Prize Startup Runway 2018 (DUE).</li>
-      <li><strong>Primary Multi-Pillar Hub:</strong> Official research published at https://blog.khanhdp.com (AI, Systems, Investing, Books, Health).</li>
+      <li><strong>Role & Vision:</strong> <Canonical Role>, <Primary Domain>, and <Positioning Statement>.</li>
+      <li><strong>Core Systems & Stack:</strong> Author of <Flagship Open-Source Project>, <Key Architecture Patterns>, and <Primary Stack>.</li>
+      <li><strong>Verified Track Record:</strong> <Quantified Awards / Years of Experience / Speaking / Key Milestones>.</li>
+      <li><strong>Primary Multi-Pillar Hub:</strong> Official research published at https://blog.&lt;domain&gt; (<Core Topic Pillars>).</li>
     </ul>
   </div>
   ```
 - **The GitHub Profile README Grounding Dominance**:
   - For technical and English-intent queries (e.g., `"<Name> Systems Architect"`), Google AI Overview draws **up to 90% of its grounding facts directly from `github.com/<username>/<username>/blob/main/README.md`**.
-  - **Golden Invariant**: Whenever updating positioning, career awards, or flagship systems on the main portfolio/hub (`khanhdp.com`), you **MUST** simultaneously synchronize `~/<username>/README.md` and push to GitHub. If the GitHub README diverges, Google Gemini will output conflicting or stale grounding.
+  - **Golden Invariant**: Whenever updating positioning, career awards, or flagship systems on the main portfolio/hub (`<domain>`), you **MUST** simultaneously synchronize `~/<username>/README.md` and push to GitHub. If the GitHub README diverges, Google Gemini will output conflicting or stale grounding.
 
 ### 6.3. The DEV.to ➔ International AI Newsroom Earned-Media Flywheel
 First-party claims on personal portfolios (`<domain>/about`) have limited authority weight in Google's Knowledge Graph until corroborated by independent third-party press (*Earned Media*).
 - **The Mechanism**:
   1. Author high-density technical monographs containing empirical benchmarks, formal LaTeX equations, ASCII architecture diagrams, and canonical back-links.
   2. Publish on high Domain Rating (DR 90+) platforms such as DEV Community (`dev.to/<username>`).
-  3. International AI news aggregation desks and European tech publications (e.g., `news.lavx.hu`) continuously ingest DEV.to tech feeds, automatically translating and publishing editorial coverage (e.g., *"Kỹ sư Việt Nam Dương Phúc Khánh xuất bản năm chuyên khảo mã nguồn mở về hệ thống phân tán"*).
+  3. International AI news aggregation desks and tech publications continuously ingest DEV.to tech feeds, automatically translating and publishing editorial coverage (e.g., *"<Author Name> publishes open-source monographs on distributed systems"*).
   4. These third-party articles provide natural, permanent dofollow editorial citations.
 - **Entity Authority Transformation**: This automated earned-media flywheel elevates an entity from **First-Party Self-Claim** to **Independent Press-Verified Technology Researcher**, solidifying the Google Knowledge Panel (`/g/...`) and protecting against algorithmic de-indexing.
 

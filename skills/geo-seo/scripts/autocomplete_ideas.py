@@ -3,7 +3,7 @@
 Zero-API Google Autocomplete & Question Expander for GEO/SEO.
 Uses Google's public suggest endpoint (no paid API keys required).
 
-Usage: python3 scripts/autocomplete_ideas.py "Dương Phúc Khánh" --lang vi
+Usage: python3 scripts/autocomplete_ideas.py "distributed systems" --lang vi
 """
 from __future__ import annotations
 
