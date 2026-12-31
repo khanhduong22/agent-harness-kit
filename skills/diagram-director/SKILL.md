@@ -22,7 +22,7 @@ diagram's clarity or motion. The test is the CAST: the boxes are deployed softwa
 - Formal UML class/ER diagrams where a strict notation is explicitly required (this skill is
   free-style, not UML-compliant).
 - Charts of quantitative data (bar/line/pie) — that's data visualization, not system topology.
-- UI/product interface mockups — use `ui-ux-pro-max` instead.
+- UI/product interface mockups — use `frontend-ui-engineering` instead.
 - Pure prose explanation with no visual deliverable requested.
 - **Boxes that are people, documents, work items or approval steps** (onboarding, an editorial
   flow, a review workflow) are NOT skipped any more — they are the `process` genre of STEP 0, drawn

@@ -148,7 +148,7 @@ while (($#)); do
 done
 
 if [[ "$run_doctor_only" == true ]]; then
-  /usr/bin/env python3 "$kit_root/skills/doctor/scripts/env_doctor.py" --skills-dir "$kit_root/skills"
+  /usr/bin/env python3 "$kit_root/skills/skill-doctor/scripts/env_doctor.py" --skills-dir "$kit_root/skills"
   exit $?
 fi
 
@@ -614,8 +614,8 @@ for requested_target in "${requested_targets[@]}"; do
   install_target "$requested_target"
 done
 
-if [[ "$dry_run" == false && -z "${AGENT_HARNESS_HOME:-}" && -f "$kit_root/skills/doctor/scripts/env_doctor.py" ]]; then
-  /usr/bin/env python3 "$kit_root/skills/doctor/scripts/env_doctor.py" --skills-dir "$kit_root/skills" --summary || true
+if [[ "$dry_run" == false && -z "${AGENT_HARNESS_HOME:-}" && -f "$kit_root/skills/skill-doctor/scripts/env_doctor.py" ]]; then
+  /usr/bin/env python3 "$kit_root/skills/skill-doctor/scripts/env_doctor.py" --skills-dir "$kit_root/skills" --summary || true
 fi
 
 # ── WSL2 Dual-Home: rsync skills + rules to the Windows host .gemini dir ──────

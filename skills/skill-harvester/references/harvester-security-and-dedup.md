@@ -23,10 +23,10 @@ The following top-starred GitHub repositories have already been audited, distill
 | `Leonxlnx/unlazy` & `dmmulroy/anti-slop` | `★ 10k+` | `code-simplification/references/unlazy-gates-and-ts-anti-slop.md` |
 | `affaan-m/ECC` | `★ 294k+` | `security-and-hardening/references/ecc-agent-runtime-security-hardening.md`, `llm-eval-design/references/ecc-head-to-head-agent-eval.md` |
 | `msitarzewski/agency-agents` | `★ 165k+` | `frontend-ui-engineering/references/ui-finish-gate-and-design-contract.md` |
-| `Graphify-Labs/graphify` | `★ 140k+` | `llm-wiki/references/graphify-knowledge-graph-architecture.md` |
+| `Graphify-Labs/graphify` | `★ 140k+` | `ai-agent-and-rag-engineering/references/graphify-knowledge-graph-architecture.md` |
 | `paperclipai/paperclip` | `★ 109k+` | `security-and-hardening/references/pr-head-sha-gate-and-caller-validation.md`, `llm-eval-design/references/ecc-head-to-head-agent-eval.md` |
 | `AgriciDaniel/claude-seo` | `★ 30k+` | `geo-seo/references/claude-seo-agentic-and-webmcp.md`, `geo-seo/references/claude-seo-technical-schema-and-sxo.md`, `geo-seo/scripts/agentic_and_schema_check.py` |
-| `emilkowalski/skills` | `★ 1k+` | `ui-ux-pro-max/references/emil-motion-craft.md` |
+| `emilkowalski/skills` | `★ 1k+` | `frontend-ui-engineering/references/emil-motion-craft.md` |
 | `GoogleChrome/modern-web-guidance` | `★ 22k+` | `frontend-ui-engineering/references/modern-web-platform-apis.md`, `frontend-performance-lighthouse/references/modern-browser-scheduling-and-speculation.md`, `security-and-hardening/references/browser-platform-defenses-and-passkeys.md` |
 | `muratcankoylan/Agent-Skills-for-Context-Engineering` | `★ 18k+` | `ai-agent-and-rag-engineering` |
 | `qdrant/skills` | `★ 270+` | `ai-agent-and-rag-engineering` |

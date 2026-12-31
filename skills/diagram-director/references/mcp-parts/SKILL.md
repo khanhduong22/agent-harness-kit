@@ -23,7 +23,7 @@ Talk to the learner in their language; in Vietnamese use mình/bạn and write "
   → `system-design` first, then draw its answer. A diagram of an unsolved design is a drawing of a
   guess.
 - Elsewhere: a tutor answer as a page, slides, flashcards or a click-through mechanism stepper →
-  `html-presentation`; checks that the code still matches the diagram (layers, imports) →
+  an interactive slide deck; checks that the code still matches the diagram (layers, imports) →
   `architecture-conformance`; structure and coupling → `code-architecture-review`; interview
   practice → `mock-interview`. Data charts (bars, lines, dashboards), UI mockups, strict UML
   class/ER notation and a multi-scene narrated video with a script are not this skill, and 200Lab

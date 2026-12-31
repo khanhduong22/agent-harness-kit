@@ -1,6 +1,6 @@
 ---
 name: skill-doctor
-description: "Use when auditing AI agent skills, diagnosing context token bloat, checking 30-day skill usage telemetry, finding trigger collisions or broken references, or running an environment health check across Claude Code, Antigravity, and Codex. Triggers on '/skill-doctor', '/doctor', 'skill doctor', 'audit skills', 'context tax', or 'unused skills'."
+description: "Use when auditing AI agent skills for context token bloat, 30-day usage telemetry, trigger collisions, or broken references, and running the 7-layer environment health check across Claude Code, Antigravity, and Codex (CLI toolchain, rules sync, MCP server configs, hooks, symlink drift, worktree disk usage). Triggers on '/skill-doctor', '/doctor', 'skill doctor', 'audit skills', 'context tax', or 'unused skills'."
 ---
 
 # Skill Doctor & Environment Doctor (`/skill-doctor` & `/doctor`)
@@ -22,18 +22,35 @@ Audit your AI coding agent skill library and harness environment like production
 ## Clinical Modes & Workflow
 
 ### Step 1: Run Deterministic Diagnostic Scan (`Read-Only`)
-Always start by executing the deterministic scanner before proposing any edits:
+Always start by executing the deterministic scanner(s) before proposing any edits:
 
 ```bash
+# Skill Doctor: context tax, 30-day telemetry, collisions, broken refs
 python3 scripts/skill_doctor.py
+
+# Environment Doctor (/doctor): 7-layer CLI, rules sync, symlinks, MCP, hooks, worktrees
+python3 scripts/env_doctor.py
 ```
 
-For structured JSON output (or to scan a custom skills folder):
+For structured JSON output (or compact summary / custom skills folder):
 
 ```bash
 python3 scripts/skill_doctor.py --json
 python3 scripts/skill_doctor.py --skills-dir path/to/skills
+python3 scripts/env_doctor.py --json
+python3 scripts/env_doctor.py --summary
 ```
+
+*(Also runnable via `./scripts/install.sh --doctor` inside `agent-harness-kit`.)*
+
+The 7 Environment Doctor layers (`references/doctor-checks.md`):
+1. **Core CLI & Agent Binary Versions** (`claude`, `codex`, `git`, `gh`, `node`, `bun`, `python3`, `docker`, `rclone`)
+2. **Global Rules Sync & Shadow File Detection** (`~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, `~/.codex/AGENTS.md`)
+3. **Cross-Agent Skill Symlink Parity** (`~/.claude/skills`, `~/.gemini/config/skills`, `~/.agents/skills`)
+4. **MCP Server Binary & Config Audit** (`~/.gemini/antigravity/mcp_config.json`, `~/.claude.json`)
+5. **Hook Scripts & Autonomous Sidecars** (`~/.agent-harness/hooks`, `~/.gemini/config/sidecars`)
+6. **Git Worktree Disk & Orphan Audit** (`~/.agent-worktrees`)
+7. **Skill Ecosystem Health Bridge** (`skill_doctor.py` summary score and context tax)
 
 ### Step 2: Interpret the 4 Diagnostic Tables
 
@@ -69,5 +86,7 @@ python3 -m scripts.run_loop \
 ## See Also
 
 - `references/skill-doctor-standards.md` — Detailed 4-Layer `P0/P1/P2` Audit Matrix, Description Trigger Doctrine, Always-On Context Token Budgets, and 10 Forbidden Red Lines.
-- `scripts/skill_doctor.py` — Deterministic CLI scanner for `/skill-doctor` telemetry and `/doctor` environment health.
+- `references/doctor-checks.md` — Complete 7-layer `/doctor` remediation playbook (rules sync, shadow files, MCP entrypoints, worktree pruning).
+- `scripts/skill_doctor.py` — Deterministic CLI scanner for `/skill-doctor` telemetry and `/doctor` symlink/sidecar summary.
+- `scripts/env_doctor.py` — Deterministic 7-layer CLI scanner for `/doctor` toolchain, rules, symlink parity, MCP servers, hooks, and worktrees.
 - [`self-improving-distiller`](../self-improving-distiller/SKILL.md) — Paired `with_skill` vs `without_skill` subagent evaluation, assertion grading, and 60/40 train/test description optimizer.

@@ -33,7 +33,7 @@ Talk to the learner in their language; in Vietnamese use mình/bạn and write "
 - Elsewhere: trigger and outcome evals of one agent skill → `agent-skill-authoring`; tools,
   guardrails and the run contract of an agent → `agent-harness`; tests of ordinary code →
   `test-strategy`; one wrong output to trace to its cause → `systematic-debugging`, then the case
-  joins the set here; sizing a RAG system → `system-design`; a knowledge wiki → `llm-wiki`; the
+  joins the set here; sizing a RAG system → `system-design`; a knowledge wiki → `ai-agent-and-rag-engineering`; the
   checker inside an overnight loop → `agent-loop-orchestration`. Say which in one line.
 - Read part `retrieval-200lab` of `agent-harness` before your first `ai_tutor_recommend`.
 

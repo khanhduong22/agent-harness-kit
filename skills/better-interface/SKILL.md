@@ -1,13 +1,13 @@
 ---
 name: better-interface
-description: Reviews a screen, flow or whole interface across accessibility, layout, writing, typography, color and UI polish, and returns one ranked report. Use when asked to review a screen, flow or whole interface for UI and UX quality.
+description: "Reviews screens, flows, or standalone UI facets across WCAG 2.1/2.2 AA accessibility (a11y, color contrast, touch target size, keyboard navigation, ARIA, screen readers), layout, microcopy/writing, typography, color tokens, and UI polish/motion, returning one ranked report. Triggers on 'audit accessibility', 'check a11y', 'is this accessible?', or UI/UX quality reviews."
 ---
 
 # Interface
 
 This skill runs a cross-discipline review. It routes the interface to each `better-*` skill, collects their evidence and consolidates one ranked verdict.
 
-Orchestration is all it owns. Accessibility rules belong to `better-accessibility`, structure to `better-layout`, copy to `better-writing`, type to `better-typography`, color to `better-colors`, visual polish and motion to `better-ui`.
+Orchestration is all it owns. Domain rules live in on-demand references: accessibility in `references/accessibility/GUIDE.md`, structure in `references/layout/GUIDE.md`, copy in `references/writing/GUIDE.md`, type in `references/typography/GUIDE.md`, color in `references/colors/GUIDE.md`, and visual polish and motion in `references/ui/GUIDE.md`.
 
 Change-scoped review of uncommitted work, branches and pull requests belongs to `interface-review`.
 
@@ -41,20 +41,20 @@ A documented convention settles matters of taste but never excuses a trigger or 
 
 ## 4. Use domain skills as the sources of truth
 
-Load every owning skill below and complete each domain review before consolidation. Review in this order so foundational failures are not hidden by polish:
+Load every owning domain guide below and complete each domain review before consolidation. Review in this order so foundational failures are not hidden by polish:
 
-1. `better-accessibility`
-2. `better-layout`
-3. `better-writing`
-4. `better-typography`
-5. `better-colors`
-6. `better-ui`
+1. `references/accessibility/GUIDE.md`
+2. `references/layout/GUIDE.md`
+3. `references/writing/GUIDE.md`
+4. `references/typography/GUIDE.md`
+5. `references/colors/GUIDE.md`
+6. `references/ui/GUIDE.md`
 
-From each, take its principles, its references and its verification checks. Its severity ladder and its format are for standalone use; the ones in this file replace them.
+From each, take its principles, its companion markdown files in the same folder, and its verification checks. Its severity ladder and its format are for standalone use; the ones in this file replace them.
 
-If an owning skill is unavailable, mark that domain `Not reviewed`, name it and continue with the rest. Do not recreate its rules from memory, substitute a neighbour or claim holistic coverage.
+If an owning reference guide is unavailable, mark that domain `Not reviewed`, name it and continue with the rest. Do not recreate its rules from memory, substitute a neighbour or claim holistic coverage.
 
-When two skills appear to cover one issue, assign it to the owner of the underlying rule and note secondary effects in the **Why** cell.
+When two domain guides appear to cover one issue, assign it to the owner of the underlying rule and note secondary effects in the **Why** cell.
 
 ## 5. Verify what can be verified
 
@@ -121,7 +121,7 @@ Treat a review request as read-only. Do not edit source unless the user also ask
 | A separate findings section per domain | Merge them into one table ranked by severity, then reach |
 | A rendering claim whose only evidence is source | Inspect the rendered state, or mark it **Not verified** |
 | A coverage row whose evidence cell names no file, component or check | Inspect that domain, or mark it `Not reviewed` with the reason |
-| A domain marked `Clear` although its skill never loaded | Mark it `Not reviewed` and name the skill |
+| A domain marked `Clear` although its reference guide never loaded | Mark it `Not reviewed` and name the reference guide |
 | The same symptom in several rows, one per component | One row against the shared token or component, listing every location |
 | An **After** that adds a wrapper, token or ARIA attribute | Check whether a deletion or the native element fixes it first |
 | A fix written in a library or styling system the project does not use | Rewrite it in the project's own idiom |

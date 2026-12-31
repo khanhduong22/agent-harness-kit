@@ -25,7 +25,7 @@ done
   "$kit_root/scripts/verify.py" \
   "$kit_root/scripts/eval_harness.py" \
   "$kit_root/scripts/worktree-gc.py" \
-  "$kit_root/skills/doctor/scripts/env_doctor.py" \
+  "$kit_root/skills/skill-doctor/scripts/env_doctor.py" \
   "$kit_root/skills/skill-doctor/scripts/skill_doctor.py" \
   "$kit_root/skills/skill-harvester/scripts/harvest_github_skills.py" \
   "$kit_root/skills/frontend-ui-engineering/scripts/audit_design_system.py" \

@@ -81,4 +81,6 @@ flowchart LR
 
 - [`references/context-compression-and-multi-agent-memory.md`](references/context-compression-and-multi-agent-memory.md) — Compaction artifact-trail schemas, probe-based compression evals, multi-agent coordination topologies, temporal memory resolution, and Qdrant HNSW quantization tuning tables.
 - [`../llm-eval-design/SKILL.md`](../llm-eval-design/SKILL.md) — Offline/CI task contracts, failure taxonomies, calibrated LLM-as-Judge agreement ($\kappa$), paired comparisons, and regression gates.
-- [`../llm-wiki/SKILL.md`](../llm-wiki/SKILL.md) — Agent-compiled Markdown knowledge bases, citation contracts, and staleness linting.
+- [`references/llm-wiki-knowledge-base.md`](references/llm-wiki-knowledge-base.md) — Agent-compiled Markdown knowledge bases, citation contracts, and staleness linting.
+- [`references/graphify-knowledge-graph-architecture.md`](references/graphify-knowledge-graph-architecture.md) — 7-stage hybrid Tree-sitter AST + semantic knowledge graph pipeline and epistemic edge tagging.
+- [`references/hindsight-agent-memory-architecture.md`](references/hindsight-agent-memory-architecture.md) — Temporal agent memory architecture and conflict resolution.
