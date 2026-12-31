@@ -19,7 +19,8 @@ const execFileAsync = promisify(execFile);
 
 export const HOST_ID_RE = /^[a-z0-9][a-z0-9_-]{0,62}$/;
 const SOCKS5_PROXY_RE = /^(127\.0\.0\.1|localhost|\[::1\]):([1-9]\d{0,4})$/;
-const SSH_TIMEOUT_MS = 15_000;
+// Covers every connection attempt below plus the remote command itself.
+const SSH_TIMEOUT_MS = 45_000;
 const SSH_MAX_BUFFER_BYTES = 2 * 1024 * 1024;
 
 function validateSocks5Proxy(value: unknown, context: string): string {
@@ -201,8 +202,11 @@ export function buildSshArgs(
     "ClearAllForwardings=yes",
     "-o",
     "PermitLocalCommand=no",
+    // A lossy route drops whole connections, so dial again early instead of waiting on one.
     "-o",
-    "ConnectTimeout=8",
+    "ConnectionAttempts=5",
+    "-o",
+    "ConnectTimeout=5",
     ...proxyArgs,
     "-p",
     String(port),

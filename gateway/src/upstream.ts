@@ -13,7 +13,10 @@ import { join } from "node:path";
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import {
+  StreamableHTTPClientTransport,
+  StreamableHTTPError,
+} from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { CallToolResult, ListToolsResult } from "@modelcontextprotocol/sdk/types.js";
 
@@ -109,6 +112,16 @@ export function resolveEnvReferences(
     resolved[key] = resolveEnvString(value, key, source);
   }
   return resolved;
+}
+
+/**
+ * True when an HTTP upstream no longer knows our session, e.g. its container
+ * restarted. The upstream rejected the request before running it, so one retry
+ * on a fresh session is safe. The spec says 404; some servers answer 400.
+ */
+export function isLostSession(cause: unknown): boolean {
+  if (!(cause instanceof StreamableHTTPError)) return false;
+  return cause.code === 404 || (cause.code === 400 && /session/i.test(cause.message));
 }
 
 function connectionKey(name: string, environment: string | undefined): string {
@@ -237,8 +250,7 @@ export class MountRegistry {
   }
 
   async listTools(name: string, environment: string | undefined): Promise<ListToolsResult> {
-    const client = await this.client(name, environment);
-    return client.listTools();
+    return this.withSession(name, environment, (client) => client.listTools());
   }
 
   async callTool(
@@ -247,8 +259,33 @@ export class MountRegistry {
     toolName: string,
     args: Record<string, unknown>,
   ): Promise<CallToolResult> {
+    return this.withSession(
+      name,
+      environment,
+      async (client) =>
+        (await client.callTool({ name: toolName, arguments: args })) as CallToolResult,
+    );
+  }
+
+  /** Runs `request`, reconnecting once when the upstream has lost our session. */
+  private async withSession<T>(
+    name: string,
+    environment: string | undefined,
+    request: (client: Client) => Promise<T>,
+  ): Promise<T> {
     const client = await this.client(name, environment);
-    return (await client.callTool({ name: toolName, arguments: args })) as CallToolResult;
+    try {
+      return await request(client);
+    } catch (cause) {
+      if (!isLostSession(cause)) throw cause;
+      const key = connectionKey(name, environment);
+      // A concurrent call may already have reconnected; only drop the dead client.
+      if (this.clients.get(key) === client) {
+        this.clients.delete(key);
+        this.transports.delete(key);
+      }
+      return request(await this.client(name, environment));
+    }
   }
 
   async close(): Promise<void> {

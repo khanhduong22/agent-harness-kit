@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtemp, writeFile } from "node:fs/promises";
+import { createServer, type Server as HttpServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
@@ -17,6 +18,8 @@ import { promisify } from "node:util";
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { CallToolResult, ListToolsResult } from "@modelcontextprotocol/sdk/types.js";
 
 import type { GatewayConfig, UpstreamSpec } from "../src/config.js";
@@ -338,4 +341,64 @@ describe("readOnly and redactOutput upstream policy", () => {
     assert.ok(!out.includes(cfToken), "cfut_ token must be scrubbed");
     assert.ok(out.includes("[REDACTED]"));
   });
+});
+
+describe("HTTP upstream that restarts and forgets its sessions", () => {
+  /** A session-keeping MCP server; `restart()` forgets every session. */
+  async function forgetfulUpstream(lostStatus: number) {
+    const sessions = new Map<string, StreamableHTTPServerTransport>();
+    let calls = 0;
+    const http: HttpServer = createServer((req, res) => {
+      void (async () => {
+        const id = req.headers["mcp-session-id"];
+        const known = typeof id === "string" ? sessions.get(id) : undefined;
+        if (known) return known.handleRequest(req, res);
+        if (id !== undefined) {
+          res.writeHead(lostStatus, { "content-type": "application/json" });
+          res.end(JSON.stringify({ error: "Invalid request: missing session or initialize" }));
+          return;
+        }
+        const server = new McpServer({ name: "forgetful", version: "0.0.1" });
+        server.registerTool("ping", { description: "ping" }, () => {
+          calls += 1;
+          return { content: [{ type: "text", text: "pong" }] };
+        });
+        const transport = new StreamableHTTPServerTransport({
+          sessionIdGenerator: () => crypto.randomUUID(),
+          onsessioninitialized: (created) => void sessions.set(created, transport),
+        });
+        await server.connect(transport);
+        await transport.handleRequest(req, res);
+      })();
+    });
+    await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
+    const address = http.address();
+    assert.ok(address && typeof address === "object");
+    return {
+      url: `http://127.0.0.1:${address.port}/`,
+      restart: () => sessions.clear(),
+      calls: () => calls,
+      close: () => {
+        http.closeAllConnections();
+        http.close();
+      },
+    };
+  }
+
+  for (const status of [400, 404]) {
+    it(`reconnects and runs the call exactly once when the session is answered with ${status}`, async () => {
+      const upstream = await forgetfulUpstream(status);
+      try {
+        const client = await connect({ mount: { web: { url: upstream.url } }, export: ["web:ping"] });
+        const call = async () => (await client.callTool({ name: "web__ping", arguments: {} })) as CallToolResult;
+        assert.equal(text(await call()), "pong");
+        upstream.restart();
+        const results = await Promise.all([call(), call()]);
+        assert.deepEqual(results.map(text), ["pong", "pong"]);
+        assert.equal(upstream.calls(), 3);
+      } finally {
+        upstream.close();
+      }
+    });
+  }
 });

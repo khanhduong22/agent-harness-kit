@@ -394,7 +394,9 @@ process.stdout.write(
       "-o",
       "PermitLocalCommand=no",
       "-o",
-      "ConnectTimeout=8",
+      "ConnectionAttempts=5",
+      "-o",
+      "ConnectTimeout=5",
       "-p",
       "2222",
       "-l",
@@ -547,7 +549,7 @@ describe("ops socks5Proxy validation and SSH args", () => {
   it("adds ProxyCommand for valid loopback IPv4 and localhost socks5Proxy", () => {
     for (const proxy of ["127.0.0.1:1055", "localhost:1055"]) {
       const argv = buildSshArgs({ ...baseHost, socks5Proxy: proxy }, "host_overview", {});
-      const connectTimeoutIdx = argv.indexOf("ConnectTimeout=8");
+      const connectTimeoutIdx = argv.indexOf("ConnectTimeout=5");
       const portFlagIdx = argv.indexOf("-p");
       assert.equal(argv[connectTimeoutIdx + 1], "-o");
       assert.equal(argv[connectTimeoutIdx + 2], `ProxyCommand=/usr/bin/nc -X 5 -x ${proxy} %h %p`);
