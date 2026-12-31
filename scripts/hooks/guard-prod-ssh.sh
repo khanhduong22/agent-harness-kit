@@ -52,8 +52,6 @@ ovh-sgp
 15.235.244.192
 linkpul-vps
 176.123.9.230
-index-dev-signoz
-195.114.193.157
 asus-wsl
 100.105.0.60
 app_pro
@@ -67,6 +65,8 @@ function init_hosts(    lines, n, i, h) {
   dev_allowed_hosts["38.127.8.216"] = 1
   dev_allowed_hosts["index-dev-data"] = 1
   dev_allowed_hosts["38.127.216.51"] = 1
+  dev_allowed_hosts["index-dev-signoz"] = 1
+  dev_allowed_hosts["195.114.193.157"] = 1
   n = split(ENVIRON["HOSTS_INPUT"], lines, "\n")
   for (i = 1; i <= n; i++) {
     h = lines[i]

@@ -877,7 +877,7 @@ class OpsReadonlySecurityTests(unittest.TestCase):
             "bash -c 'ssh contabo id'",
             "echo ok && ssh mock-prod uptime",
             "ssh -J index-dev-data contabo",
-            "ssh index-dev-signoz uptime",
+            "ssh -J index-dev-signoz contabo",
         ]
         for cmd in deny_cmds:
             with self.subTest(deny_cmd=cmd):
@@ -894,6 +894,10 @@ class OpsReadonlySecurityTests(unittest.TestCase):
             "ssh root@38.127.216.51 uptime",
             "rsync -avz . index-dev-data:/opt",
             "scp x 38.127.216.51:/tmp",
+            "ssh index-dev-signoz 'docker ps'",
+            "ssh root@195.114.193.157 uptime",
+            "rsync -avz . index-dev-signoz:/opt",
+            "scp x 195.114.193.157:/tmp",
             "bun test",
         ]
         for cmd in allow_cmds:
@@ -923,6 +927,15 @@ class OpsReadonlySecurityTests(unittest.TestCase):
                         "identityFile": str(self.identity_file),
                         "enabled": True,
                     },
+                    "index-dev-signoz": {
+                        "fleet": "index",
+                        "tier": "dev",
+                        "hostname": "195.114.193.157",
+                        "port": 2222,
+                        "user": "mcp_ro",
+                        "identityFile": str(self.identity_file),
+                        "enabled": True,
+                    },
                 }
             ),
             encoding="utf-8",
@@ -931,6 +944,9 @@ class OpsReadonlySecurityTests(unittest.TestCase):
             ("ssh index-dev-data 'docker ps'", "allow"),
             ("ssh root@38.127.216.51 uptime", "allow"),
             ("rsync -avz . index-dev-data:/opt", "allow"),
+            ("ssh index-dev-signoz 'docker ps'", "allow"),
+            ("ssh root@195.114.193.157 uptime", "allow"),
+            ("rsync -avz . index-dev-signoz:/opt", "allow"),
             ("ssh mock-prod uptime", "deny"),
         ]:
             with self.subTest(dynamic_cmd=cmd, expected=expected):
